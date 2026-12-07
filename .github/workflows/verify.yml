@@ -1,0 +1,39 @@
+name: Verify Convex-Body Affine Volume Geometry
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Build Lean 4.36.0 and audit all 26 axioms
+        working-directory: lean
+        run: |
+          lake build ConvexBodyAffineGeometry
+          lake env lean -DwarningAsError=true AuditAxioms.lean | tee audit.log
+          COUNT=$(grep -c "depends on axioms:" audit.log)
+          echo "LEAN_AXIOM_COUNT=${COUNT}"
+          test "${COUNT}" -eq 26
+          ! grep -E "sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler" audit.log
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run zero-float AST audit and SymPy pytest suite
+        run: |
+          pip install --quiet sympy pytest
+          python scripts/verify_convex_body_geometry.py
+          pytest -v tests/test_convex_body_geometry.py

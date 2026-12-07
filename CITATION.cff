@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+authors:
+  - family-names: "Eriksson"
+    given-names: "Lluis"
+    affiliation: "Independent Researcher, Östersund, Sweden"
+title: "Exact Affine-Invariant Convex-Body Geometry: John-Frame Containment Deficits, l_p Mahler-Volume Stability, Iterated-Pyramid Rogers-Shephard Laws, Loomis-Whitney-Szasz Ratios, and Isotropic-Constant Hierarchies"
+version: "1.0.0"
+date-released: "2026-12-07"
+license: "MIT"
+repository-code: "https://github.com/lluiseriksson/convex-body-affine-volume-geometry"
+keywords:
+  - John ellipsoid
+  - Mahler volume
+  - Blaschke-Santalo inequality
+  - Rogers-Shephard inequality
+  - Loomis-Whitney inequality
+  - Szasz determinantal inequality
+  - isotropic constant
+  - cube slicing
+  - Lean 4 formal verification

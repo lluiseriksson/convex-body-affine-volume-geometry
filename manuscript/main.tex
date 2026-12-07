@@ -1,0 +1,553 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{microtype}
+
+\DeclareUrlCommand{\code}{\ttfamily\small}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\_}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\abs}[1]{\lvert #1 \rvert}
+\newcommand{\norm}[1]{\lVert #1 \rVert}
+\newcommand{\ip}[2]{\langle #1, #2 \rangle}
+\newcommand{\Id}{\mathbb{I}}
+\newcommand{\R}{\mathbb{R}}
+
+\title{\textbf{Exact Affine-Invariant Convex-Body Geometry:}\\
+{\large John-Frame Containment Deficits, $\ell_p^d$ Mahler-Volume Stability,\\
+Iterated-Pyramid Rogers--Shephard Laws, Loomis--Whitney--Sz\'asz Ratios,\\
+and Isotropic-Constant Hierarchies}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 7, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish five exact, non-asymptotic theorems in finite-dimensional affine-invariant convex geometry unifying John contact-frame containment deficits, $\ell_p^d$ Mahler-volume log-concavity and Blaschke--Santal\'o stability, iterated-pyramid Rogers--Shephard volume ratios, Loomis--Whitney--Sz\'asz projection efficiencies, and ellipsoidal section-projection duality alongside isotropic-constant hierarchies. First (Theorem~\ref{thm:john}), for any convex body $K\subset\R^d$ in John position with contact decomposition $\sum_{i=1}^m c_i u_i\otimes u_i = \Id_d$, we prove the exact asymmetric containment-deficit identity $r(d - r) = \sum_{i=1}^m c_i(1 - \ip{x}{u_i})(r + \ip{x}{u_i}) \ge 0$ ($r = \norm{x}_2$) yielding a two-line proof of John's $d$-containment, simplex rigidity, and a negative-support tightening $r \le \mu d$, together with the weighted Welch--John contact-angle ceiling $\min_{i\neq j}\ip{u_i}{u_j} \le -\frac{\sum_i c_i^2}{d^2 - \sum_i c_i^2} \le -\frac{1}{m-1}$. Second (Theorem~\ref{thm:mahler}), we prove via an explicit Laplace-transform kernel that $\ln M(B_{1/t}^d)$ is strictly concave in $t = 1/p \in [0,1]$ for every dimension $d \ge 2$, yielding the exact two-sided quadratic Blaschke--Santal\'o stability sandwich $\frac{1}{2}c_d(\frac{1}{p}-\frac{1}{2})^2 \le \ln\frac{M(B_2^d)}{M(B_p^d)} \le \frac{1}{2}C_d(\frac{1}{p}-\frac{1}{2})^2$ with closed-form trigamma curvatures $(c_d, C_d)$ ($c_2 = 8 - \frac{2\pi^2}{3}$, $C_2 = \frac{2\pi^2}{3} - 3$). Third (Theorem~\ref{thm:rogers-shephard}), for every centrally symmetric convex body $K\subset\R^d$ and every $k \ge 0$, we prove that the $k$-fold iterated pyramid $P^{(k)}(K)\subset\R^{d+k}$ has the exact base-independent Rogers--Shephard volume ratio $R_{n,k} = \sum_{j=0}^{n-k}\binom{n+k}{k+j} = 2^{n+k} - 2\sum_{r=0}^{k-1}\binom{n+k}{r}$ ($n = d+k$), obeying the two-term recurrence $R_{n,k+1} = 2R_{n,k} - 2\binom{n+k}{k}$ and interpolating strictly monotonically from the symmetric floor $2^n$ ($k=0$) through the single-pyramid law $2^{n+1}-2$ ($k=1$) to the simplex ceiling $\binom{2n}{n}$ ($k=n-1,n$). Fourth (Theorem~\ref{thm:loomis-whitney}), we establish strict $(k,p)$-monotonicity of the Loomis--Whitney--Bollob\'as--Thomason efficiency $\mathcal{L}_{d,k}(B_p^d)$ and prove the exact ellipsoidal law $\mathcal{L}_{d,k}(E(A)) = \mathcal{L}_{d,k}(B_2^d)\bigl[\det B / (\prod_{\abs{S}=k}\det B_{S,S})^{1/\binom{d-1}{k-1}}\bigr]^{1/2} \le \mathcal{L}_{d,k}(B_2^d)$ ($B = A^{-1}$) governed by Sz\'asz's determinantal inequality. Fifth (Theorem~\ref{thm:isotropic}), we prove the sharp ellipsoidal section-to-projection duality $\frac{\vol_{d-1}(E\cap u^\perp)}{\vol_{d-1}(\pi_{u^\perp}(E))} = ((u^T A u)(u^T A^{-1} u))^{-1/2} \in [\frac{2\eta}{\eta^2+1}, 1]$, an elementary Stirling-free proof of the all-dimension four-body isotropic-constant hierarchy $L_{B_2^d}^2 < L_{B_1^d}^2 < L_{Q_d}^2 = \frac{1}{12} < L_{\Delta_d}^2$ ($d \ge 3$, with $L_{B_1^2}^2 = L_{Q_2}^2 = \frac{1}{12}$), and the exact ordering of $k$-sparse cube diagonal sections $S_1 < S_3 < S_4 < S_5 < \sqrt{6/\pi} < S_2 = \sqrt{2}$. All 26 algebraic, $2\times 2$/$3\times 3$ matrix-coordinate, and nine structural list/$\mathbb{N}$-inductive certificates are machine-checked in standalone zero-Mathlib Lean~4.36.0 (\texttt{0 sorry}, core axioms only) paired with an AST-audited zero-float SymPy verification suite.
+\end{abstract}
+
+\section{Introduction and Preliminaries}\label{sec:intro}
+
+Affine-invariant volume functionals and extremal containment positions lie at the heart of convex geometry and asymptotic geometric analysis~\cite{Schneider2014,BGVV2014}. Five classical pillars anchor the theory: John's maximal-volume inscribed ellipsoid characterization~\cite{John1948,Ball1991}; the Mahler volume product $M(K) := \vol_d(K)\vol_d(K^\circ)$ bounded above by the Blaschke--Santal\'o inequality~\cite{Santalo1949} and conjectured below by Mahler~\cite{Mahler1939} (resolved for unconditional bodies by Saint-Raymond~\cite{SaintRaymond1981} and in dimension $3$ by Iriyeh and Shibata~\cite{IriyehShibata2020}); the Rogers--Shephard difference-body inequality $2^d \le \vol_d(K-K)/\vol_d(K) \le \binom{2d}{d}$~\cite{RS1957}; the Loomis--Whitney and Bollob\'as--Thomason coordinate-projection bounds~\cite{LW1949,BT1995} together with Shearer's entropy lemma~\cite{CGFS1986} and Sz\'asz's determinantal generalization of Hadamard's inequality~\cite{Szasz1917}; and hyperplane-section / isotropic-constant theory initiated by Ball's cube-slicing theorem~\cite{Ball1986}, Milman and Pajor~\cite{MilmanPajor1989}, and the recent affirmative resolution of Bourgain's slicing conjecture by Klartag and Lehec~\cite{KlartagLehec2024}.
+
+Within this classical landscape, we isolate five exact, closed-form, non-asymptotic questions:
+\begin{enumerate}
+    \item Does John's asymmetric containment $K \subseteq d B_2^d$ admit a direct quadratic contact-deficit identity that simultaneously certifies containment, simplex rigidity, and weighted Welch-type contact-angle ceilings~\cite{Welch1974}?
+    \item For the $\ell_p^d$ unit balls $B_p^d$ ($1 \le p \le \infty$), is $\ln M(B_{1/t}^d)$ strictly concave in $t = 1/p \in [0, 1]$ across all $d \ge 2$, and what exact closed-form constants govern its quadratic Blaschke--Santal\'o stability?
+    \item What is the exact Rogers--Shephard volume ratio of the $k$-fold iterated pyramid $P^{(k)}(K)\subset\R^{d+k}$ built over an arbitrary centrally symmetric base $K\subset\R^d$, and how does it interpolate between $2^n$ and $\binom{2n}{n}$?
+    \item How does the normalized Loomis--Whitney--Bollob\'as--Thomason efficiency $\mathcal{L}_{d,k}(K)$ behave monotonically across $(k, p)$ on $B_p^d$ and exactly across rotated ellipsoids $E(A)$?
+    \item What sharp aspect-ratio duality relates hyperplane sections and orthogonal projections of an ellipsoid $E(A)$, and does the four-body isotropic-constant chain $L_{B_2^d}^2 < L_{B_1^d}^2 < L_{Q_d}^2 = \frac{1}{12} < L_{\Delta_d}^2$ admit an elementary Stirling-free proof for every $d \ge 3$?
+\end{enumerate}
+
+\paragraph{Notation.}
+For a convex body (compact convex set with nonempty interior) $K \subset \R^d$, let $\vol_d(K)$ denote its $d$-dimensional Lebesgue volume, $K^\circ := \{y\in\R^d : \ip{x}{y} \le 1\ \forall x\in K\}$ its polar body, and $K - K := \{x - y : x, y \in K\}$ its difference body. Write $B_p^d := \{x\in\R^d : (\sum_{i=1}^d \abs{x_i}^p)^{1/p} \le 1\}$ for $1 \le p < \infty$, $B_\infty^d = [-1,1]^d$, $Q_d = [-\frac{1}{2}, \frac{1}{2}]^d$, $\omega_d := \vol_d(B_2^d) = \pi^{d/2}/\Gamma(1 + d/2)$, $\Sigma_d := \{x\in\R_{\ge 0}^d : \sum_{i=1}^d x_i \le 1\}$ for the standard $d$-simplex, and $\Delta_d$ for a regular $d$-simplex. For a centered convex body $K\subset\R^d$, its affine-invariant isotropic constant $L_K > 0$ is defined by $L_K^{2d} := \det(\operatorname{Cov}(X))/\vol_d(K)^2$, where $X\sim\operatorname{Unif}(K)$~\cite{MilmanPajor1989,BGVV2014}. For $1 \le \kappa$, the Kantorovich constant is $K(\kappa) := \frac{(\kappa+1)^2}{4\kappa}$~\cite{Kantorovich1948}.
+
+\paragraph{Scope Boundary and Verification Architecture.}
+All theorems address finite-dimensional convex bodies in $\R^d$ ($d \ge 1$ or $d \ge 2$ as specified); infinite-dimensional Banach spaces are outside our scope. Verification follows three independent layers: Layer~1 (\code{lean/ConvexBodyAffineGeometry.lean}, $26/26$ theorems audited 1:1 in \code{lean/AuditAxioms.lean}) is a standalone zero-Mathlib Lean~4.36.0 library checking all exact \code{Int}/\code{Nat}-scaled algebraic, $2\times 2$/$3\times 3$ matrix-coordinate (Hadamard and Sz\'asz), and nine genuine structural list/$\mathbb{N}$-inductive certificates with \code{-DwarningAsError=true}, zero \code{sorry}, and core axioms only; Layer~2 (\code{scripts/verify_convex_body_geometry.py}, $6/6$ pytest tests) satisfies a strict static AST zero-float audit (\code{ZERO_FLOAT_AST_CLEAN}) and verifies explicit $2\times 2$/$3\times 3$ John frames, multivariate difference-body integrals, $\ell_p^d$ trigamma curvatures, coupled $3\times 3$ ellipsoids, and isotropic constants; Layer~3 provides complete self-contained analytic proofs below (Table~\ref{tab:traceability}).
+
+\section{John-Frame Containment Deficits and Weighted Welch--John Bounds}\label{sec:john}
+
+By John's theorem~\cite{John1948,Ball1991}, a convex body $K\subset\R^d$ has the Euclidean unit ball $B_2^d$ as its unique maximal-volume inscribed ellipsoid (John position) if and only if $B_2^d \subseteq K$ and there exist contact points $u_1,\dots,u_m \in \partial K \cap S^{d-1}$ and positive weights $c_1,\dots,c_m > 0$ such that
+\begin{equation}\label{eq:john-decomp}
+\sum_{i=1}^m c_i\, u_i \otimes u_i = \Id_d \quad \Bigl(\text{so } \sum_{i=1}^m c_i = d\Bigr),
+\end{equation}
+and, in the general (not necessarily origin-symmetric) case, $\sum_{i=1}^m c_i u_i = 0$ with $m \ge d + 1$. Because $B_2^d \subseteq K$ and $u_i \in \partial K \cap S^{d-1}$, the supporting hyperplane at $u_i$ enforces $\ip{x}{u_i} \le 1$ for every $x \in K$ (and $\abs{\ip{x}{u_i}} \le 1$ when $K = -K$).
+
+\begin{theorem}[John-Frame Containment Deficits and Weighted Welch--John Bounds]\label{thm:john}
+Let $K\subset\R^d$ ($d \ge 2$) be in John position with contact decomposition $(u_i, c_i)_{i=1}^m$ satisfying~\eqref{eq:john-decomp}.
+\begin{enumerate}
+    \item[\textnormal{(a)}] \emph{Exact symmetric and asymmetric containment-deficit identities.}
+    \begin{itemize}
+        \item If $K = -K$, every $x \in K$ satisfies the exact deficit identity
+        \begin{equation}\label{eq:john-sym-def}
+            d - \norm{x}_2^2 = \sum_{i=1}^m c_i\bigl(1 - \ip{x}{u_i}^2\bigr) \;\ge\; 0,
+        \end{equation}
+        with $\norm{x}_2 = \sqrt{d}$ if and only if $\abs{\ip{x}{u_i}} = 1$ for every $i = 1,\dots,m$.
+        \item In general (assuming $\sum_{i=1}^m c_i u_i = 0$), every $x \in K$ with $r := \norm{x}_2$ satisfies the exact quadratic containment-deficit identity
+        \begin{equation}\label{eq:john-asym-def}
+            r(d - r) = \sum_{i=1}^m c_i\bigl(1 - \ip{x}{u_i}\bigr)\bigl(r + \ip{x}{u_i}\bigr) \;\ge\; 0,
+        \end{equation}
+        immediately implying $K \subseteq d B_2^d$, with equality $\norm{x}_2 = d$ if and only if $\ip{x}{u_i} \in \{1, -d\}$ for every $i$ (forcing $u_{i_0} = -x/d$ with weight $c_{i_0} = \frac{d}{d+1}$). More generally, if a direction $v = x/r \in S^{d-1}$ ($r > 0$) satisfies $\min_{1\le i\le m}\ip{v}{u_i} = -\mu \in [-1, 0)$, then
+        \begin{equation}\label{eq:john-tight}
+            r(\mu d - r) = \sum_{i=1}^m c_i\bigl(1 - \ip{x}{u_i}\bigr)\bigl(\mu r + \ip{x}{u_i}\bigr) \;\ge\; 0 \quad\Longrightarrow\quad \norm{x}_2 \le \mu d.
+        \end{equation}
+    \end{itemize}
+
+    \item[\textnormal{(b)}] \emph{Exact contact-Gram conservation and weighted Welch--John angle ceiling.} Let $S_2 := \sum_{i=1}^m c_i^2 \ge d^2/m$. Then the off-diagonal contact-Gram energy obeys the exact conservation law
+    \begin{equation}\label{eq:john-gram}
+        \sum_{i\neq j} c_i c_j \ip{u_i}{u_j}^2 = d - S_2 \;\le\; d\!\left(1 - \frac{d}{m}\right),
+    \end{equation}
+    with equality iff $c_i = d/m$ for all $i$. Whenever $\sum_{i=1}^m c_i u_i = 0$ ($m \ge d + 1$, so $S_2 < d^2$), the weighted off-diagonal inner-product sum satisfies $\sum_{i\neq j} c_i c_j \ip{u_i}{u_j} = -S_2 \le -d^2/m$, yielding the sharp weighted Welch--John ceiling
+    \begin{equation}\label{eq:welch-john}
+        \min_{i\neq j}\ip{u_i}{u_j} \;\le\; -\frac{S_2}{d^2 - S_2} \;\le\; -\frac{1}{m - 1},
+    \end{equation}
+    with strict improvement over $-\frac{1}{m-1}$ whenever the weights $c_i$ are non-uniform, and equality throughout for the regular simplex ($m = d+1$, $c_i = \frac{d}{d+1}$, $\ip{u_i}{u_j} = -\frac{1}{d}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} Taking the quadratic form of~\eqref{eq:john-decomp} at $x\in K$ gives $\sum_{i=1}^m c_i \ip{x}{u_i}^2 = \norm{x}_2^2 = r^2$, while $\sum_{i=1}^m c_i = d$. If $K = -K$, $\abs{\ip{x}{u_i}} \le 1$ gives $d - r^2 = \sum_i c_i(1 - \ip{x}{u_i}^2) \ge 0$ (\code{john_symmetric_containment_deficit_list}). For the asymmetric case, $\sum_{i=1}^m c_i \ip{x}{u_i} = 0$, $\ip{x}{u_i} \le 1$, and by Cauchy--Schwarz $\ip{x}{u_i} \ge -\norm{x}_2\norm{u_i}_2 = -r$; expanding the weighted sum of nonnegative products $(1 - \ip{x}{u_i})(r + \ip{x}{u_i}) \ge 0$ gives
+\[
+\sum_{i=1}^m c_i(1 - \ip{x}{u_i})(r + \ip{x}{u_i}) = r\sum_{i=1}^m c_i + (1 - r)\sum_{i=1}^m c_i\ip{x}{u_i} - \sum_{i=1}^m c_i\ip{x}{u_i}^2 = r(d - r),
+\]
+proving~\eqref{eq:john-asym-def} (\code{john_asymmetric_containment_deficit_list}). Equality $r = d$ forces every term to vanish, so $\ip{x}{u_i}\in\{1, -d\}$; since $\sum_i c_i \ip{x}{u_i} = 0$ and $c_i > 0$, the total weight $c_-$ on $\{i : \ip{x}{u_i} = -d\}$ (which necessarily has $u_i = -x/d$) satisfies $(d - c_-)\cdot 1 + c_-(-d) = 0 \implies c_- = \frac{d}{d+1}$. Replacing $r + \ip{x}{u_i}$ by $\mu r + \ip{x}{u_i} \ge 0$ yields~\eqref{eq:john-tight} (\code{john_asymmetric_contact_angle_tightening}).
+
+\textbf{Part (b).} Taking the squared Frobenius norm of~\eqref{eq:john-decomp} yields
+\[
+d = \Tr(\Id_d^2) = \sum_{i,j=1}^m c_i c_j \ip{u_i}{u_j}^2 = \sum_{i=1}^m c_i^2 + \sum_{i\neq j} c_i c_j \ip{u_i}{u_j}^2,
+\]
+and Cauchy--Schwarz $m S_2 \ge (\sum_i c_i)^2 = d^2$ (\code{john_frame_welch_offdiag_energy}) gives~\eqref{eq:john-gram} (complementing the uniform Welch bound~\cite{Welch1974}). When $\sum_i c_i u_i = 0$, expanding $0 = \norm{\sum_i c_i u_i}_2^2 = S_2 + \sum_{i\neq j} c_i c_j \ip{u_i}{u_j}$ yields $\sum_{i\neq j} c_i c_j \ip{u_i}{u_j} = -S_2$. Since $\sum_{i\neq j} c_i c_j = d^2 - S_2 > 0$ (as $m \ge d+1$ and $c_i > 0$), dividing gives $\min_{i\neq j}\ip{u_i}{u_j} \le -\frac{S_2}{d^2 - S_2}$. Finally, $(m - 1)S_2 - (d^2 - S_2) = m S_2 - d^2 \ge 0$ (\code{john_asymmetric_simplex_angle_floor}) proves~\eqref{eq:welch-john}.
+\end{proof}
+
+\section{Exact \texorpdfstring{$\ell_p^d$}{lp} Mahler-Volume Log-Concavity and Blaschke--Santal\'o Stability}\label{sec:mahler}
+
+For $1 \le p \le \infty$ with H\"older conjugate $q$ ($1/p + 1/q = 1$), the $\ell_p^d$ unit ball $B_p^d$ has polar $(B_p^d)^\circ = B_q^d$ and volume $\vol_d(B_p^d) = (2\Gamma(1 + 1/p))^d/\Gamma(1 + d/p)$~\cite{Schneider2014}. Setting $t := 1/p \in [0, 1]$ (so $1/q = 1 - t$), the Mahler volume is the symmetric function
+\begin{equation}\label{eq:mahler-lp}
+M(B_{1/t}^d) = 4^d\,\frac{\bigl[\Gamma(1 + t)\,\Gamma(2 - t)\bigr]^d}{\Gamma(1 + dt)\,\Gamma(1 + d(1 - t))},
+\end{equation}
+which interpolates between the Hanner-polytope minimum $M(B_1^d) = M(B_\infty^d) = \frac{4^d}{d!}$~\cite{Mahler1939,SaintRaymond1981} at $t\in\{0,1\}$ and the Blaschke--Santal\'o maximum $M(B_2^d) = \omega_d^2 = \frac{\pi^d}{\Gamma(1+d/2)^2}$~\cite{Santalo1949} at $t = \frac{1}{2}$. We establish exact global strict concavity of $\ln M(B_{1/t}^d)$ across all dimensions $d \ge 2$ together with sharp non-asymptotic quadratic Blaschke--Santal\'o stability bounds.
+
+\begin{theorem}[$\ell_p^d$ Mahler-Volume Log-Concavity and Quadratic Blaschke--Santal\'o Stability]\label{thm:mahler}
+Let $d \ge 2$ and define $f_d(t) := \ln M(B_{1/t}^d)$ on $t \in [0, 1]$, where $\psi_1(z) := \frac{d^2}{dz^2}\ln\Gamma(z)$ is the trigamma function.
+\begin{enumerate}
+    \item[\textnormal{(a)}] \emph{Strict global concavity and exact integral curvature representation.} For every $t \in [0, 1]$,
+    \begin{equation}\label{eq:mahler-dd}
+        -f_d''(t) = \int_0^\infty s\bigl(e^{-st} + e^{-s(1-t)}\bigr)\left(\frac{1}{e^{s/d} - 1} - \frac{d}{e^s - 1}\right) ds \;>\; 0.
+    \end{equation}
+    Consequently, $M(B_p^d)$ is strictly increasing on $p \in [1, 2]$ and strictly decreasing on $p \in [2, \infty]$, with unique global maximum $M(B_2^d)$ and global minima at $p \in \{1, \infty\}$.
+
+    \item[\textnormal{(b)}] \emph{Exact two-sided quadratic Blaschke--Santal\'o stability sandwich.} For every $d \ge 2$ and every $p \in [1, \infty]$,
+    \begin{equation}\label{eq:mahler-sandwich}
+        \frac{1}{2}\,c_d\!\left(\frac{1}{p} - \frac{1}{2}\right)^2 \;\le\; \ln\frac{M(B_2^d)}{M(B_p^d)} \;\le\; \frac{1}{2}\,C_d\!\left(\frac{1}{p} - \frac{1}{2}\right)^2,
+    \end{equation}
+    where the sharp curvature floor and ceiling are given in closed form by
+    \begin{align}
+        c_d &:= -f_d''\!\left(\tfrac{1}{2}\right) = 2d^2\psi_1\!\left(1 + \tfrac{d}{2}\right) - d(\pi^2 - 8) \;>\; 0, \label{eq:cd-exact}\\
+        C_d &:= -f_d''(0) = d^2\!\left(\frac{\pi^2}{6} + \psi_1(d + 1)\right) - d\!\left(\frac{\pi^2}{3} - 1\right) \;>\; c_d. \label{eq:Cd-exact}
+    \end{align}
+    The lower constant $c_d$ is asymptotically sharp as $p \to 2$. In dimension $d = 2$, $M(B_{1/t}^2) = \frac{8\pi t(1-t)\cot(\pi t)}{1 - 2t}$ ($t\neq \frac{1}{2}$) and $(c_2, C_2)$ collapse to the elementary constants
+    \begin{equation}\label{eq:d2-curv}
+        c_2 = 8 - \frac{2\pi^2}{3} \approx 1.4203, \qquad C_2 = \frac{2\pi^2}{3} - 3 \approx 3.5797, \qquad c_2 + C_2 = 5.
+    \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} Differentiating $f_d(t) = d\ln 4 + d[\ln\Gamma(1+t) + \ln\Gamma(2-t)] - [\ln\Gamma(1+dt) + \ln\Gamma(1+d(1-t))]$ twice yields
+\[
+-f_d''(t) = d^2\bigl[\psi_1(1 + dt) + \psi_1(1 + d(1 - t))\bigr] - d\bigl[\psi_1(1 + t) + \psi_1(2 - t)\bigr].
+\]
+Using the classical Laplace representation $\psi_1(1 + z) = \int_0^\infty \frac{u\,e^{-uz}}{e^u - 1}\,du$ ($\operatorname{Re} z > -1$) and substituting $s = d u$ in the first pair gives
+\[
+d^2\psi_1(1 + dt) - d\psi_1(1 + t) = \int_0^\infty s\,e^{-st}\left(\frac{1}{e^{s/d} - 1} - \frac{d}{e^s - 1}\right) ds,
+\]
+and adding the symmetric $(1 - t)$ copy yields~\eqref{eq:mahler-dd}. Writing $y = s/d > 0$,
+\[
+\frac{1}{e^y - 1} - \frac{d}{e^{dy} - 1} = \frac{e^{dy} - 1 - d(e^y - 1)}{(e^y - 1)(e^{dy} - 1)} = \frac{\sum_{k=2}^\infty \frac{d^k - d}{k!}\,y^k}{(e^y - 1)(e^{dy} - 1)} \;>\; 0
+\]
+term-by-term for every $d \ge 2$ and $y > 0$ (\code{mahler_lp_kernel_series_positivity}, with degree-3 truncation verified in \code{mahler_lp_poly_kernel_deg3}). Thus $-f_d''(t) > 0$ strictly on $[0,1]$, proving strict concavity and unimodality about $t = \frac{1}{2}$ ($f_d(1-t) = f_d(t) \implies f_d'(\frac{1}{2}) = 0$).
+
+\textbf{Part (b).} For every fixed $s > 0$, write $a := e^{-st/2}, b := e^{-s(1-t)/2} \in [e^{-s/2}, 1]$ (with $ab = e^{-s/2}$). By the elementary bracket $2ab \le a^2 + b^2 \le 1 + a^2 b^2$ (\code{mahler_lp_sym_weight_convexity}), the weight $w_s(t) := e^{-st} + e^{-s(1-t)}$ satisfies
+\[
+2 e^{-s/2} = w_s\!\left(\tfrac{1}{2}\right) \;\le\; w_s(t) \;\le\; w_s(0) = 1 + e^{-s} \qquad (\forall\, t\in[0,1]),
+\]
+with strict inequalities for $t\notin\{\frac{1}{2}\}$ (left) and $t\in(0,1)$ (right). Integrating against the strictly positive kernel in~\eqref{eq:mahler-dd} gives $0 < c_d = -f_d''(\frac{1}{2}) \le -f_d''(t) \le -f_d''(0) = C_d$ for all $t\in[0,1]$. Evaluating $\psi_1(\frac{3}{2}) = \frac{\pi^2}{2} - 4$, $\psi_1(1) = \frac{\pi^2}{6}$, and $\psi_1(2) = \frac{\pi^2}{6} - 1$ gives~\eqref{eq:cd-exact}--\eqref{eq:Cd-exact}. By Taylor's integral remainder around $t = \frac{1}{2}$ (where $f_d'(\frac{1}{2}) = 0$), writing $h := \abs{t - \frac{1}{2}} = \abs{\frac{1}{p} - \frac{1}{2}}$,
+\[
+\ln\frac{M(B_2^d)}{M(B_p^d)} = f_d\!\left(\tfrac{1}{2}\right) - f_d\!\left(\tfrac{1}{2} + h\right) = \int_0^h (h - u)\bigl[-f_d''\!\left(\tfrac{1}{2} + u\right)\bigr] du,
+\]
+and bounding $-f_d'' \in [c_d, C_d]$ (\code{mahler_lp_quadratic_stability_bounds}) yields~\eqref{eq:mahler-sandwich}. For $d = 2$, Euler's reflection formula $\Gamma(1+t)\Gamma(2-t) = \frac{\pi t(1-t)}{\sin(\pi t)}$ and $\Gamma(1+2t)\Gamma(3-2t) = \frac{4\pi t(1-t)(1-2t)}{\sin(2\pi t)}$ yield $M(B_{1/t}^2) = \frac{8\pi t(1-t)\cot(\pi t)}{1-2t}$, and $\psi_1(3) = \frac{\pi^2}{6} - \frac{5}{4}$ gives~\eqref{eq:d2-curv} (\code{mahler_d2_exact_curvature_ordering}).
+\end{proof}
+
+\section{Iterated-Pyramid Rogers--Shephard Central Binomial Band Law}\label{sec:rogers-shephard}
+
+The classical Rogers--Shephard theorem~\cite{RS1957} states that every convex body $K\subset\R^n$ obeys
+\begin{equation}\label{eq:rs-classic}
+2^n \;\le\; \frac{\vol_n(K - K)}{\vol_n(K)} \;\le\; \binom{2n}{n},
+\end{equation}
+attaining $2^n$ iff $K$ is centrally symmetric and $\binom{2n}{n}$ iff $K$ is an $n$-simplex. Starting from any centrally symmetric convex body $K\subset\R^d$ ($d \ge 0$, with $K = \{0\}$ when $d = 0$), define its $k$-fold iterated pyramid $P^{(k)}(K)\subset\R^{d+k}$ ($k \ge 0$) by
+\begin{equation}\label{eq:iter-pyr}
+P^{(k)}(K) := \left\{(\lambda_0 x, \lambda_1, \dots, \lambda_k) \in \R^d \times \R_{\ge 0}^k : x \in K,\ \lambda_0 \ge 0,\ \sum_{j=0}^k \lambda_j = 1\right\}.
+\end{equation}
+Thus $P^{(0)}(K) = K$, $P^{(1)}(K)$ is a cone/pyramid over $K$, and $P^{(n)}(\{0\}) = P^{(n-1)}([-1,1]) = \Delta_n$. Remarkably, the Rogers--Shephard ratio of $P^{(k)}(K)$ is completely independent of the shape of the symmetric base $K$ and evaluates to an exact central binomial band.
+
+\begin{theorem}[Exact Iterated-Pyramid Rogers--Shephard Central Binomial Band Law]\label{thm:rogers-shephard}
+Let $d \ge 0$, $k \ge 0$, set $n := d + k \ge 1$, and let $K \subset \R^d$ be any centrally symmetric convex body ($K = -K$, or $K = \{0\}$ when $d = 0$). Then:
+\begin{enumerate}
+    \item[\textnormal{(a)}] \emph{Exact base-independent central binomial band formula.} The Rogers--Shephard difference-body ratio of the $k$-fold pyramid $P^{(k)}(K)\subset\R^n$ depends only on $(n, k)$ and equals
+    \begin{equation}\label{eq:rs-band}
+        \frac{\vol_n\!\bigl(P^{(k)}(K) - P^{(k)}(K)\bigr)}{\vol_n\!\bigl(P^{(k)}(K)\bigr)} = R_{n,k} := \sum_{j=0}^{n-k}\binom{n + k}{k + j} = 2^{n + k} - 2\sum_{r=0}^{k-1}\binom{n + k}{r}.
+    \end{equation}
+    In particular, for every single pyramid ($k = 1$) over an arbitrary centrally symmetric base $K\subset\R^d$,
+    \begin{equation}\label{eq:rs-k1}
+        \frac{\vol_{d+1}\!\bigl(P^{(1)}(K) - P^{(1)}(K)\bigr)}{\vol_{d+1}\!\bigl(P^{(1)}(K)\bigr)} = 2^{d + 2} - 2.
+    \end{equation}
+
+    \item[\textnormal{(b)}] \emph{Exact two-term recurrence and strict interpolation from $2^n$ to $\binom{2n}{n}$.} For every $n \ge 1$ and $0 \le k \le n - 1$,
+    \begin{equation}\label{eq:rs-rec}
+        R_{n, k+1} = 2 R_{n, k} - 2\binom{n + k}{k}.
+    \end{equation}
+    At fixed ambient dimension $n$, $R_{n,k}$ interpolates strictly monotonically from the centrally symmetric floor to the simplex ceiling:
+    \begin{equation}\label{eq:rs-mono}
+        2^n = R_{n,0} < R_{n,1} < \dots < R_{n, n-2} < R_{n, n-1} = R_{n, n} = \binom{2n}{n}.
+    \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} When $k = 0$, $P^{(0)}(K) = K = -K$ gives ratio $2^d = R_{d,0}$ (\code{binom_row_sum_pow2}). Assume $k \ge 1$. Integrating the cross-section $\lambda_0 K$ over the $k$-simplex $\{\lambda_1,\dots,\lambda_k \ge 0 : \sum_{j=1}^k \lambda_j \le 1\}$ (with $\lambda_0 = 1 - \sum_{j=1}^k \lambda_j$) gives $\vol_n(P^{(k)}(K)) = \frac{d!}{n!}\vol_d(K)$ (valid also at $d = 0$ with $\vol_0(\{0\}) = 1$).
+
+Now take any two points $(\alpha_0 x, \alpha_1, \dots, \alpha_k), (\beta_0 y, \beta_1, \dots, \beta_k) \in P^{(k)}(K)$ and fix their vertical difference $z = (z_1,\dots,z_k) := \alpha - \beta \in \R^k$. For a given $z\in\R^k$, admissible $(\alpha, \beta)$ exist iff there exist $\alpha_j, \beta_j \ge 0$ with $\alpha_j - \beta_j = z_j$, $\sum_{j=1}^k \alpha_j \le 1$, and $\sum_{j=1}^k \beta_j \le 1$. Writing $z_j^+ := \max(z_j, 0)$ and $z_j^- := \max(-z_j, 0)$, the minimal choices $\alpha_j = z_j^+, \beta_j = z_j^-$ show that the projection of $P^{(k)}(K) - P^{(k)}(K)$ onto $\R^k$ is precisely the simplex difference body
+\[
+Z_k := \left\{z \in \R^k : \sum_{j=1}^k z_j^+ \le 1\ \text{ and }\ \sum_{j=1}^k z_j^- \le 1\right\} = \Sigma_k - \Sigma_k.
+\]
+For any fixed $z \in Z_k$ and any admissible $(\alpha,\beta)$, central symmetry $K = -K$ implies $\alpha_0 K - \beta_0 K = (\alpha_0 + \beta_0) K$, where $\alpha_0 + \beta_0 = 2 - \sum_{j=1}^k (\alpha_j + \beta_j) \le 2 - \sum_{j=1}^k \abs{z_j} = 2 - \norm{z}_1$, attained at $\alpha_j = z_j^+, \beta_j = z_j^-$. Therefore the $\R^d$-fiber of $P^{(k)}(K) - P^{(k)}(K)$ above $z\in Z_k$ is identically $(2 - \norm{z}_1)K$, giving
+\[
+\frac{\vol_n\!\bigl(P^{(k)}(K) - P^{(k)}(K)\bigr)}{\vol_n\!\bigl(P^{(k)}(K)\bigr)} = \frac{n!}{d!}\int_{Z_k} \bigl(2 - \norm{z}_1\bigr)^d\,dz.
+\]
+Decompose $Z_k$ across the $2^k$ orthants indexed by the number $p\in\{0,\dots,k\}$ of positive coordinates (leaving $q := k - p$ negative coordinates). In each of the $\binom{k}{p}$ orthants with $p$ positive coordinates, setting $u := \sum_{z_j > 0} z_j \in [0, 1]$ and $v := \sum_{z_j < 0} (-z_j) \in [0, 1]$ yields coordinate densities $\frac{u^{p-1}}{(p-1)!}\,du$ (for $p \ge 1$; point mass at $u = 0$ for $p = 0$) and $\frac{v^{q-1}}{(q-1)!}\,dv$ (for $q \ge 1$; point mass at $v = 0$ for $q = 0$). Writing $2 - \norm{z}_1 = (1 - u) + (1 - v)$ and expanding via the binomial theorem separates every integral into exact Beta evaluations:
+\[
+\int_0^1 (1 - u)^j \frac{u^{p-1}}{(p-1)!}\,du = \frac{j!}{(j+p)!}, \qquad \int_0^1 (1 - v)^{d-j}\frac{v^{q-1}}{(q-1)!}\,dv = \frac{(d-j)!}{(d-j+q)!}
+\]
+(both holding identically at $p=0$ or $q=0$ as well!). Multiplying by $\binom{d}{j}\binom{k}{p}\frac{n!}{d!}$ and applying Vandermonde's identity ($\binom{k}{p} = \binom{k}{k-p}$) produces
+\[
+R_{n,k} = \sum_{j=0}^d \sum_{p=0}^k \binom{k}{k - p}\binom{d + k}{p + j} = \sum_{j=0}^d \binom{d + 2k}{k + j} = \sum_{j=0}^{n-k}\binom{n + k}{k + j}.
+\]
+By binomial symmetry $\binom{n+k}{r} = \binom{n+k}{n+k-r}$ and $\sum_{r=0}^{n+k}\binom{n+k}{r} = 2^{n+k}$, subtracting the two symmetric tails of length $k$ gives the second equality in~\eqref{eq:rs-band}; setting $k = 1$ gives~\eqref{eq:rs-k1} (\code{rogers_shephard_cone_k1_exact}).
+
+\textbf{Part (b).} Using Pascal's identity $\binom{n+k+1}{r} = \binom{n+k}{r} + \binom{n+k}{r-1}$ (\code{binom_pascal_sym}) on the tail sum yields $\sum_{r=0}^k \binom{n+k+1}{r} = 2\sum_{r=0}^{k-1}\binom{n+k}{r} + \binom{n+k}{k}$, whence $R_{n,k+1} = 2^{n+k+1} - 4\sum_{r=0}^{k-1}\binom{n+k}{r} - 2\binom{n+k}{k} = 2R_{n,k} - 2\binom{n+k}{k}$, proving~\eqref{eq:rs-rec} (\code{rogers_shephard_band_recurrence}). Finally, $R_{n,k+1} - R_{n,k} = R_{n,k} - 2\binom{n+k}{k} = \sum_{j=1}^{n-k-1}\binom{n+k}{k+j} > 0$ for every $0 \le k \le n - 2$ and vanishes at $k = n - 1$, where $R_{n,n-1} = 2\binom{2n-1}{n-1} = \binom{2n}{n} = R_{n,n}$ (\code{rogers_shephard_band_endpoints_and_monotonicity}).
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    name=leftpanel,
+    width=0.41\textwidth,
+    height=6.0cm,
+    xlabel={Inverse exponent $t = 1/p$ ($d = 2$)},
+    ylabel={Log-deficit $\ln(M(B_2^2)/M(B_{1/t}^2))$},
+    xmin=0, xmax=1,
+    ymin=-0.01, ymax=0.52,
+    grid=both,
+    grid style={line width=0.2pt, draw=gray!25},
+    title={\small (a) $\ell_p^2$ Blaschke--Santal\'o Stability},
+    legend style={at={(0.50,0.97)}, anchor=north, font=\scriptsize, fill=white, fill opacity=0.92, draw=gray!50, cells={anchor=west}},
+    clip=true
+]
+% Upper quadratic bound (C_2/2)*(t - 1/2)^2, C_2 = 2*pi^2/3 - 3 = 3.579736
+\addplot[domain=0:1, samples=80, very thick, dashed, red!75!black] {0.5 * 3.579736 * (x - 0.5)^2};
+\addlegendentry{Upper $\tfrac{C_2}{2}(t-\tfrac{1}{2})^2$}
+
+% Exact d=2 log-deficit ln(pi*(1-2t)*tan(pi*t)/(8*t*(1-t))) split cleanly around t=0.5
+\addplot[domain=0.002:0.498, samples=60, very thick, blue!75!black] {ln(3.14159265*(1 - 2*x)*tan(deg(3.14159265*x))/(8*x*(1 - x)))};
+\addlegendentry{Exact $\ln(M(B_2^2)/M(B_{1/t}^2))$}
+\addplot[domain=0.502:0.998, samples=60, very thick, blue!75!black, forget plot] {ln(3.14159265*(1 - 2*x)*tan(deg(3.14159265*x))/(8*x*(1 - x)))};
+
+% Lower quadratic bound (c_2/2)*(t - 1/2)^2, c_2 = 8 - 2*pi^2/3 = 1.420264
+\addplot[domain=0:1, samples=80, very thick, dotted, teal!75!black] {0.5 * 1.420264 * (x - 0.5)^2};
+\addlegendentry{Lower $\tfrac{c_2}{2}(t-\tfrac{1}{2})^2$}
+\end{axis}
+
+\begin{axis}[
+    at={(leftpanel.south east)},
+    xshift=2.05cm,
+    width=0.41\textwidth,
+    height=6.0cm,
+    xlabel={Normalized pyramid depth $k / n$},
+    ylabel={Ratio $R_{n,k} / 2^n$},
+    xmin=0, xmax=1,
+    ymin=0.5, ymax=15.5,
+    grid=both,
+    grid style={line width=0.2pt, draw=gray!25},
+    title={\small (b) Iterated-Pyramid Rogers--Shephard Law},
+    legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, fill=white, fill opacity=0.92, draw=gray!50, cells={anchor=west}},
+    clip=true
+]
+% n = 4: [16, 30, 50, 70, 70] / 16
+\addplot[very thick, mark=*, mark size=2pt, teal!75!black] coordinates {(0,1.0) (0.25,1.875) (0.5,3.125) (0.75,4.375) (1.0,4.375)};
+\addlegendentry{$n = 4$ ($1 \rightarrow 4.375$)}
+
+% n = 5: [32, 62, 112, 182, 252, 252] / 32
+\addplot[very thick, mark=square*, mark size=2pt, blue!75!black] coordinates {(0,1.0) (0.2,1.9375) (0.4,3.5) (0.6,5.6875) (0.8,7.875) (1.0,7.875)};
+\addlegendentry{$n = 5$ ($1 \rightarrow 7.875$)}
+
+% n = 6: [64, 126, 238, 420, 672, 924, 924] / 64
+\addplot[very thick, mark=triangle*, mark size=2.3pt, red!75!black] coordinates {(0,1.0) (0.1667,1.96875) (0.3333,3.71875) (0.5,6.5625) (0.6667,10.5) (0.8333,14.4375) (1.0,14.4375)};
+\addlegendentry{$n = 6$ ($1 \rightarrow 14.4375$)}
+\end{axis}
+\end{tikzpicture}
+\caption{Exact affine-invariant volume geometry from Theorems~\ref{thm:mahler} and~\ref{thm:rogers-shephard}. \textbf{(a)}~Exact $d = 2$ Blaschke--Santal\'o log-deficit $\ln(M(B_2^2)/M(B_{1/t}^2))$ (solid blue) tightly bracketed by the closed-form quadratic stability bounds $\frac{c_2}{2}(t-\frac{1}{2})^2$ (teal) and $\frac{C_2}{2}(t-\frac{1}{2})^2$ (red) with $c_2 = 8 - \frac{2\pi^2}{3}$ and $C_2 = \frac{2\pi^2}{3} - 3$. \textbf{(b)}~Base-independent iterated-pyramid Rogers--Shephard ratios $R_{n,k}/2^n$ for $n \in \{4,5,6\}$, climbing strictly from the symmetric floor $1$ ($k=0$) to the simplex ceiling $\binom{2n}{n}/2^n$ with exact plateau at $k \in \{n-1, n\}$.}
+\label{fig:convex-geometry}
+\end{figure}
+
+\section{Loomis--Whitney Efficiency Monotonicity and Ellipsoidal Sz\'asz Law}\label{sec:loomis-whitney}
+
+For any convex body $K\subset\R^d$ ($d \ge 2$) and integer $1 \le k \le d - 1$, let $\pi_S(K)\subset\R^k$ denote the orthogonal projection of $K$ onto the coordinate subspace indexed by $S\subseteq\{1,\dots,d\}$, $\abs{S}=k$. By the Loomis--Whitney ($k = d-1$)~\cite{LW1949} and Bollob\'as--Thomason (general $k$)~\cite{BT1995} projection inequalities (equivalently Shearer's entropy lemma~\cite{CGFS1986}), the dimensionless projection efficiency
+\begin{equation}\label{eq:lw-def}
+\mathcal{L}_{d,k}(K) := \frac{\vol_d(K)}{\Bigl(\prod_{\abs{S}=k}\vol_k(\pi_S(K))\Bigr)^{1/\binom{d-1}{k-1}}} \;\in\; (0, 1]
+\end{equation}
+satisfies $\mathcal{L}_{d,k}(K) \le 1$, with equality on axis-aligned boxes. We establish exact $(k, p)$-monotonicity across $\ell_p^d$ balls and prove an exact determinantal factorization on arbitrary ellipsoids.
+
+\begin{theorem}[Loomis--Whitney $(k,p)$-Monotonicity and Ellipsoidal Sz\'asz Law]\label{thm:loomis-whitney}
+Let $d \ge 2$ and $1 \le k \le d - 1$.
+\begin{enumerate}
+    \item[\textnormal{(a)}] \emph{Exact $(k, p)$-monotonicity on $\ell_p^d$ balls and coordinate simplices.} For every $p \in [1, \infty)$,
+    \begin{equation}\label{eq:lw-lp}
+        \mathcal{L}_{d,k}(B_p^d) = \frac{\Gamma(1 + k/p)^{d/k}}{\Gamma(1 + d/p)} \;<\; 1,
+    \end{equation}
+    which is strictly increasing in $k \in \{1,\dots,d-1\}$ (for fixed $p$) and strictly increasing in $p \in [1, \infty)$ (for fixed $k$), interpolating from the cross-polytope and standard-simplex floor $\mathcal{L}_{d,k}(B_1^d) = \mathcal{L}_{d,k}(\Sigma_d) = \frac{(k!)^{d/k}}{d!}$ to the cube ceiling $\mathcal{L}_{d,k}(B_\infty^d) = 1$.
+
+    \item[\textnormal{(b)}] \emph{Exact ellipsoidal Loomis--Whitney--Sz\'asz factorization.} For every centered ellipsoid $E(A) := \{x\in\R^d : x^T A x \le 1\}$ ($A \succ 0$) with inverse covariance matrix $B := A^{-1} \succ 0$ and $k\times k$ principal submatrices $B_{S,S}$,
+    \begin{equation}\label{eq:lw-ellipsoid}
+        \mathcal{L}_{d,k}\bigl(E(A)\bigr) = \mathcal{L}_{d,k}(B_2^d)\cdot\left[\frac{\det B}{\Bigl(\prod_{\abs{S}=k}\det B_{S,S}\Bigr)^{1/\binom{d-1}{k-1}}}\right]^{1/2} \;\le\; \mathcal{L}_{d,k}(B_2^d) \;<\; 1,
+    \end{equation}
+    where the rotational factor is $\le 1$ by Sz\'asz's determinantal inequality~\cite{Szasz1917} (Hadamard for $k = 1$), attaining $\mathcal{L}_{d,k}(B_2^d)$ if and only if $E(A)$ is axis-aligned ($B$ diagonal).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} The coordinate projection $\pi_S(B_p^d)$ onto any $k$-coordinate subspace is identically $B_p^k$, and $\binom{d}{k}/\binom{d-1}{k-1} = d/k$. Substituting $\vol_m(B_p^m) = (2\Gamma(1+1/p))^m/\Gamma(1+m/p)$ cancels $(2\Gamma(1+1/p))^d$ identically, giving~\eqref{eq:lw-lp}. Because $\ln\Gamma(1+x)$ is strictly convex on $[0,\infty)$ with $\ln\Gamma(1)=0$, its slope $x \mapsto \frac{1}{x}\ln\Gamma(1+x)$ is strictly increasing on $(0,\infty)$, so $\frac{d}{k_1}\ln\Gamma(1+k_1/p) < \frac{d}{k_2}\ln\Gamma(1+k_2/p) < \ln\Gamma(1+d/p)$ for $1 \le k_1 < k_2 < d$ (with the $B_1^d$ separation certified combinatorially in \code{loomis_whitney_b1_hierarchy_induction}). For fixed $1 \le k < d$ and $t := 1/p > 0$, $\frac{d}{dt}\ln\mathcal{L}_{d,k}(B_{1/t}^d) = d[\psi(1+kt) - \psi(1+dt)] < 0$ since the digamma function $\psi = \Gamma'/\Gamma$ is strictly increasing on $(0,\infty)$; hence $\mathcal{L}_{d,k}(B_p^d)$ is strictly increasing in $p\in[1,\infty)$ with limit $1$ as $p\to\infty$. Finally, $\pi_S(\Sigma_d) = \Sigma_k$ with $\vol_m(\Sigma_m) = 1/m!$ yields $\mathcal{L}_{d,k}(\Sigma_d) = (k!)^{d/k}/d! = \mathcal{L}_{d,k}(B_1^d)$.
+
+\textbf{Part (b).} Write $E(A) = B^{1/2}(B_2^d)$ ($B = A^{-1} \succ 0$), so $\vol_d(E(A)) = \omega_d(\det B)^{1/2}$. The support function of $\pi_S(E(A))$ on $y\in\R^k$ is $\sup_{x\in E(A)}\ip{y}{\pi_S x} = \sqrt{y^T B_{S,S} y}$, so $\pi_S(E(A)) = B_{S,S}^{1/2}(B_2^k)$ has volume $\omega_k(\det B_{S,S})^{1/2}$. Substituting into~\eqref{eq:lw-def} and using $\binom{d}{k}/\binom{d-1}{k-1} = d/k$ gives the exact factorization in~\eqref{eq:lw-ellipsoid}. By Sz\'asz's determinantal inequality~\cite{Szasz1917} (proved directly in explicit $2\times 2$ and $3\times 3$ matrix coordinates via Schur complements and Jacobi's complementary minor identities in \code{hadamard_det_2x2_exact_deficit}, \code{hadamard_3x3_schur_deficit}, and \code{szasz_det_3x3_exact_identity}), $\det B \le (\prod_{\abs{S}=k}\det B_{S,S})^{1/\binom{d-1}{k-1}}$ with equality iff $B$ is diagonal (\code{loomis_whitney_ellipsoid_ratio_bound}).
+\end{proof}
+
+\section{Ellipsoidal Section--Projection Duality, Isotropic-Constant Hierarchy, and Cube Sections}\label{sec:isotropic}
+
+We conclude by uniting a sharp Kantorovich duality between central hyperplane sections and orthogonal projections of ellipsoids with an elementary Stirling-free proof of the all-dimension four-body isotropic-constant hierarchy~\cite{MilmanPajor1989,BGVV2014,KlartagLehec2024} and the exact ordering of sparse diagonal cube sections~\cite{Ball1986}.
+
+\begin{theorem}[Section--Projection Duality, Isotropic Hierarchy, and Cube Sections]\label{thm:isotropic}
+\leavevmode
+\begin{enumerate}
+    \item[\textnormal{(a)}] \emph{Ellipsoidal section-to-projection duality.} For $A\succ 0$ ($d \ge 2$), let $E(A) := \{x\in\R^d : x^T A x \le 1\}$ have principal semi-axes $r_{\max} = \lambda_{\min}(A)^{-1/2}$ down to $r_{\min} = \lambda_{\max}(A)^{-1/2} > 0$ and aspect ratio $\eta := r_{\max}/r_{\min} \ge 1$. For every unit normal $u\in S^{d-1}$, the central section $E(A)\cap u^\perp$, orthogonal projection $\pi_{u^\perp}(E(A))$, half-width $h_E(u) = \sqrt{u^T A^{-1} u}$, and half-chord $r_E(u) = (u^T A u)^{-1/2}$ satisfy
+    \begin{align}
+        \frac{2\eta}{\eta^2 + 1} = \frac{1}{\sqrt{K(\eta^2)}}
+        &\;\le\; \frac{\vol_{d-1}(E(A)\cap u^\perp)}{\vol_{d-1}(\pi_{u^\perp}(E(A)))}
+         = \frac{r_E(u)}{h_E(u)} \nonumber\\
+        &\;=\; \frac{1}{\sqrt{(u^T A u)(u^T A^{-1} u)}} \;\le\; 1, \label{eq:ellip-dual}
+    \end{align}
+    attaining $1$ iff $u$ is a principal axis of $E(A)$ and attaining $\frac{2\eta}{\eta^2+1}$ iff $u = \frac{1}{\sqrt{2}}(v_{\max}\pm v_{\min})$ lies in the bisector of maximal and minimal semi-axes.
+
+    \item[\textnormal{(b)}] \emph{Elementary all-dimension four-body isotropic-constant hierarchy.} The exact squared isotropic constants of the Euclidean ball $B_2^d$, cross-polytope $B_1^d$, cube $Q_d$, and regular simplex $\Delta_d$ are
+    \begin{equation}\label{eq:iso-formulas}
+        L_{B_2^d}^2 = \frac{\Gamma(1 + d/2)^{2/d}}{\pi(d + 2)}, \quad L_{B_1^d}^2 = \frac{(d!)^{2/d}}{2(d+1)(d+2)}, \quad L_{Q_d}^2 = \frac{1}{12}, \quad L_{\Delta_d}^2 = \frac{(d!)^{2/d}}{(d+1)^{(d+1)/d}(d+2)}.
+    \end{equation}
+    At $d = 1$ all four equal $\frac{1}{12}$; at $d = 2$, $L_{B_2^2}^2 = \frac{1}{4\pi} < L_{B_1^2}^2 = L_{Q_2}^2 = \frac{1}{12} < L_{\Delta_2}^2 = \frac{1}{6\sqrt{3}}$; and for every $d \ge 3$, the strict four-body hierarchy holds unconditionally:
+    \begin{equation}\label{eq:iso-chain}
+        L_{B_2^d}^2 \;<\; L_{B_1^d}^2 \;<\; L_{Q_d}^2 = \frac{1}{12} \;<\; L_{\Delta_d}^2.
+    \end{equation}
+
+    \item[\textnormal{(c)}] \emph{Exact $k$-sparse cube diagonal section ordering.} For the unit cube $Q_d = [-\frac{1}{2}, \frac{1}{2}]^d$, the $k$-sparse diagonal section volume $S_k := \vol_{d-1}\!\bigl(Q_d \cap (e_1+\dots+e_k)^\perp\bigr)$ ($1 \le k \le d$) equals the exact alternating sum
+    \begin{equation}\label{eq:cube-sec}
+        S_k = \frac{\sqrt{k}}{2^{k-1}(k-1)!}\sum_{j=0}^{\lfloor k/2 \rfloor} (-1)^j\binom{k}{j}(k - 2j)^{k-1},
+    \end{equation}
+    satisfying the exact non-monotone ordering $S_1 = 1 < S_3 = \frac{3\sqrt{3}}{4} < S_4 = \frac{4}{3} < S_5 = \frac{115\sqrt{5}}{192} < \sqrt{\frac{6}{\pi}} < \sqrt{2} = S_2$ (with $S_k \to \sqrt{6/\pi}$ as $k\to\infty$, strictly below Ball's global maximum $\sqrt{2}$~\cite{Ball1986}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} Writing $E(A) = A^{-1/2}(B_2^d)$, the hyperplane $u^\perp$ maps under $A^{1/2}$ to $(A^{-1/2} u)^\perp$ with area distortion $\sqrt{u^T A^{-1} u}\,(\det A)^{-1/2}$, while for $B := A^{-1}$ the matrix determinant lemma (Jacobi complementarity) gives $\det(B\vert_{u^\perp}) = (\det B)(u^T B^{-1} u) = (\det A)^{-1}(u^T A u)$, whence
+\begin{align*}
+\vol_{d-1}(E(A)\cap u^\perp) &= \frac{\omega_{d-1}}{\omega_d}\vol_d(E(A))(u^T A^{-1} u)^{-1/2},\\
+\vol_{d-1}(\pi_{u^\perp}(E(A))) &= \frac{\omega_{d-1}}{\omega_d}\vol_d(E(A))(u^T A u)^{1/2}.
+\end{align*}
+Dividing these two formulas gives the ratio $((u^T A u)(u^T A^{-1} u))^{-1/2} = r_E(u)/h_E(u)$, which is bounded above by $1$ via Cauchy--Schwarz (equality iff $Au \parallel u$). Kantorovich's inequality~\cite{Kantorovich1948} on $\operatorname{spec}(A)\subseteq[\lambda_{\min}, \lambda_{\max}]$ (formalized in \code{ellipsoid_section_projection_kantorovich_list}) gives $(u^T A u)(u^T A^{-1} u) \le K(\eta^2) = (\frac{\eta^2+1}{2\eta})^2$, attained at $u = \frac{1}{\sqrt{2}}(v_{\max}\pm v_{\min})$ (\code{ellipsoid_section_projection_attainment_2d}), proving~\eqref{eq:ellip-dual}.
+
+\textbf{Part (b).} The four exact formulas~\eqref{eq:iso-formulas} follow by direct Beta integration of $\int_K x_1^2\,dx$ (standard in~\cite{MilmanPajor1989,BGVV2014}). We prove all three strict inequalities in~\eqref{eq:iso-chain} by elementary induction without Stirling's formula:
+\begin{itemize}
+    \item $L_{B_1^d}^2 < \frac{1}{12}$ ($d \ge 3$): set $f(d) := \frac{6^d (d!)^2}{((d+1)(d+2))^d}$. We have $f(1) = f(2) = 1$, $f(3) = \frac{243}{250} < 1$, and $\frac{f(d+1)}{f(d)} = \frac{6(d+1)^2}{(d+2)(d+3)}\bigl(\frac{d+1}{d+3}\bigr)^d$. For $d \ge 3$, expanding $(d+3)^d = ((d+1)+2)^d$ to four binomial terms gives
+    \[
+    3(d+2)(d+3)\frac{(d+3)^d}{(d+1)^{d-3}} - 18(d+1)^5 \ge m^5 + 29m^4 + 254m^3 + 952m^2 + 1608m + 1008 > 0
+    \]
+    ($m := d - 3 \ge 0$, \code{isotropic_cross_vs_cube_step_poly}), so $f(d+1) < f(d) < 1$ for all $d \ge 3$.
+
+    \item $\frac{1}{12} < L_{\Delta_d}^2$ ($d \ge 2$): set $g(d) := \frac{(d+1)^{d+1}(d+2)^d}{12^d(d!)^2}$. Then $g(1) = 1$, $g(2) = \frac{3}{4} < 1$, and $\frac{g(d+1)}{g(d)} = \frac{(d+2)^2(d+3)}{12(d+1)^3}\bigl(1 + \frac{2}{d+1}\bigr)^d$. Checking $d\in\{1,2,3\}$ gives $\frac{3}{4}, \frac{2000}{2916}, \frac{32400}{49152} < 1$. For all $d \ge 4$, using $(1 + \frac{2}{d+1})^{d+1} < e^2 < 8$ yields $\frac{g(d+1)}{g(d)} = \frac{(d+2)^2}{12(d+1)^2}\bigl(1 + \frac{2}{d+1}\bigr)^{d+1} < \frac{2(d+2)^2}{3(d+1)^2} < 1$ (\code{isotropic_cube_vs_simplex_step_poly}), so $g(d) < 1$ for all $d \ge 2$.
+
+    \item $L_{B_2^d}^2 < L_{B_1^d}^2$ ($d \ge 2$): set $a_d := \frac{2^d(d+1)^d\Gamma(1+d/2)^2}{\pi^d(d!)^2}$. Then $a_2 = \frac{9}{\pi^2} < 1$ and $a_3 = \frac{8}{\pi^2} < 1$ ($\pi > 3.14$). Using $\Gamma(1+\frac{d+2}{2}) = \frac{d+2}{2}\Gamma(1+\frac{d}{2})$, the step-2 ratio cancels identically to
+    \[
+    \frac{a_{d+2}}{a_d} = \frac{1}{\pi^2}\left(1 + \frac{2}{d+1}\right)^{d+2} = \frac{1}{\pi^2}\exp\!\left(2(d+2)\operatorname{artanh}\frac{1}{d+2}\right).
+    \]
+    Since $x\mapsto \operatorname{artanh}(x)/x = \sum_{j=0}^\infty \frac{x^{2j}}{2j+1}$ is strictly increasing on $(0,1)$, $d\mapsto(1+\frac{2}{d+1})^{d+2}$ is strictly decreasing on $d \ge 2$, whence $\frac{a_{d+2}}{a_d} \le \frac{1}{\pi^2}\bigl(\frac{5}{3}\bigr)^4 = \frac{625}{81\pi^2} < 1$ (\code{isotropic_ball_vs_cross_base_and_step}), proving $a_d < 1$ for every $d \ge 2$.
+\end{itemize}
+
+\textbf{Part (c).} The Fourier-inversion identity $S_k = \frac{\sqrt{k}}{\pi}\int_{-\infty}^\infty (\frac{\sin t}{t})^k dt$ (classic P\'olya--Ball formula~\cite{Ball1986}) evaluates by residue integration to~\eqref{eq:cube-sec}, yielding $S_1 = 1$, $S_2 = \sqrt{2}$, $S_3 = \frac{3\sqrt{3}}{4}$, $S_4 = \frac{4}{3}$, $S_5 = \frac{115\sqrt{5}}{192}$, whose exact squared ordering is verified in \code{cube_diagonal_sections_exact_ordering}.
+\end{proof}
+
+\section{Formal Verification Traceability and Disclosure}\label{sec:verification}
+
+The standalone Lean~4.36.0 module \code{lean/ConvexBodyAffineGeometry.lean} contains 26 theorems that compile cleanly with \code{-DwarningAsError=true}, zero \code{sorry}, zero external dependencies (zero Mathlib), and depend solely on the three Lean core axioms (\code{propext}, \code{Classical.choice}, \code{Quot.sound}), audited one-to-one in \code{lean/AuditAxioms.lean}. Specifically, the Lean library formalizes all exact \code{Int}/\code{Nat}-scaled algebraic identities, explicit $2\times 2$ and $3\times 3$ matrix-entry Hadamard/Sz\'asz proofs, and nine genuine structural list/$\mathbb{N}$ inductions, while multivariate integration, transcendental trigamma/Gamma evaluations, explicit John frames, coupled $3\times 3$ ellipsoids, and isotropic constants are independently verified by the SymPy script \code{scripts/verify_convex_body_geometry.py} under a strict static AST zero-float audit (\code{ZERO_FLOAT_AST_CLEAN}).
+
+\begin{table}[ht!]
+\centering
+\caption{Complete 1:1 traceability between manuscript theorems, the 26 Lean~4.36.0 formal theorems, and the 6 zero-float SymPy pytest checks.}
+\label{tab:traceability}
+\footnotesize
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{6.7cm} >{\raggedright\arraybackslash}p{6.6cm} @{}}
+\toprule
+\textbf{Theorem} & \textbf{Lean~4.36.0 Formal Theorems (26 total)} & \textbf{Zero-Float SymPy Checks (6 pytest)} \\
+\midrule
+Thm.~\ref{thm:john} &
+\code{john_symmetric_containment_deficit_list},
+\code{john_asymmetric_containment_deficit_list},
+\code{john_asymmetric_contact_angle_tightening},
+\code{john_frame_welch_offdiag_energy},
+\code{john_asymmetric_simplex_angle_floor} &
+\code{verify_theorem_2_1}: regular $3$-simplex John frame ($r=3$ attainment, off-diag Gram $\tfrac{3}{4}$), non-uniform $2$D pentagon John frame ($m=5$, strict weighted Welch--John improvement), and $3$-cube symmetric deficit. \\[2pt]
+Thm.~\ref{thm:mahler} &
+\code{mahler_lp_kernel_series_positivity},
+\code{mahler_lp_poly_kernel_deg3},
+\code{mahler_lp_sym_weight_convexity},
+\code{mahler_lp_quadratic_stability_bounds},
+\code{mahler_d2_exact_curvature_ordering} &
+\code{verify_theorem_3_1}: symbolic second derivative $-f_d''(t)$ matching $(c_d, C_d)$ for $d\in\{2,3,4\}$, exact $d=2$ closure ($c_2+C_2=5$), and quadratic stability sandwich at $p\in\{1,\tfrac{4}{3},4\}$. \\[2pt]
+Thm.~\ref{thm:rogers-shephard} &
+\code{binom_pascal_sym},
+\code{binom_row_sum_pow2},
+\code{rogers_shephard_band_recurrence},
+\code{rogers_shephard_band_endpoints_and_monotonicity},
+\code{rogers_shephard_cone_k1_exact} &
+\code{verify_theorem_4_1}: exact multivariate slice integration over $Z_k$ matching $R_{n,k}$ for $0\le d\le 3$, $1\le k\le 3$, recurrence, endpoints, and strict monotonicity for $n=1\dots 8$. \\[2pt]
+Thm.~\ref{thm:loomis-whitney} &
+\code{hadamard_det_2x2_exact_deficit},
+\code{hadamard_3x3_schur_deficit},
+\code{szasz_det_3x3_exact_identity},
+\code{loomis_whitney_b1_hierarchy_induction},
+\code{loomis_whitney_ellipsoid_ratio_bound} &
+\code{verify_theorem_5_1}: $(k,p)$-monotonicity on $B_1^d, B_2^d$ ($d=3,4$), exact coupled $3\times 3$ ellipsoid $B=A^{-1}$ ($\det B=36$), Jacobi minor identities, and Hadamard/Sz\'asz penalties. \\[2pt]
+Thm.~\ref{thm:isotropic} &
+\code{ellipsoid_section_projection_kantorovich_list},
+\code{ellipsoid_section_projection_attainment_2d},
+\code{isotropic_cross_vs_cube_step_poly},
+\code{isotropic_cube_vs_simplex_step_poly},
+\code{isotropic_ball_vs_cross_base_and_step},
+\code{cube_diagonal_sections_exact_ordering} &
+\code{verify_theorem_6_1}: coupled $3\times 3$ ellipsoid ($\eta=3$, exact floor $\tfrac{3}{5}$), four-body isotropic hierarchy ($d=2\dots 12$), and exact P\'olya--Ball cube sections $S_1\dots S_5$. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{AI Assistance Disclosure.}
+This work was produced with the assistance of Google Antigravity, which aided in symbolic algebra exploration, adversarial testing, Lean~4 formal proof engineering, zero-float SymPy verification scripting, and LaTeX manuscript preparation. Every mathematical proof, formal Lean~4 certificate, and symbolic check has been independently verified against machine-checked compilers and test suites.
+
+\begin{thebibliography}{18}\setlength{\itemsep}{2.5pt}
+
+\bibitem{Ball1986}
+K.~Ball,
+\textit{Cube slicing in $\mathbb{R}^n$},
+Proc.\ Amer.\ Math.\ Soc.\ \textbf{97}(3), 465--473 (1986).
+
+\bibitem{Ball1991}
+K.~Ball,
+\textit{Volume ratios and a reverse isoperimetric inequality},
+J.\ London Math.\ Soc.\ \textbf{44}(2), 351--359 (1991).
+
+\bibitem{BT1995}
+B.~Bollob\'as and A.~Thomason,
+\textit{Projections of bodies and hereditary properties of hypergraphs},
+Bull.\ London Math.\ Soc.\ \textbf{27}(5), 417--424 (1995).
+
+\bibitem{BGVV2014}
+S.~Brazitikos, A.~Giannopoulos, P.~Valettas, and B.-H.~Vritsiou,
+\textit{Geometry of Isotropic Convex Bodies},
+Mathematical Surveys and Monographs, Vol.\ 196, American Mathematical Society, Providence (2014).
+
+\bibitem{CGFS1986}
+F.~R.~K.~Chung, R.~L.~Graham, P.~Frankl, and J.~B.~Shearer,
+\textit{Some intersection theorems for ordered sets and graphs},
+J.\ Combin.\ Theory Ser.\ A \textbf{43}(1), 23--37 (1986).
+
+\bibitem{IriyehShibata2020}
+H.~Iriyeh and M.~Shibata,
+\textit{Symmetric Mahler's conjecture for the volume product in the 3-dimensional case},
+Duke Math.\ J.\ \textbf{169}(6), 1077--1134 (2020).
+
+\bibitem{John1948}
+F.~John,
+\textit{Extremum problems with inequalities as subsidiary conditions},
+in \textit{Studies and Essays Presented to R.\ Courant on his 60th Birthday},
+Interscience, New York, pp.\ 187--204 (1948).
+
+\bibitem{Kantorovich1948}
+L.~V.~Kantorovich,
+\textit{Functional analysis and applied mathematics},
+Uspekhi Mat.\ Nauk \textbf{3}(6), 89--185 (1948).
+
+\bibitem{KlartagLehec2024}
+B.~Klartag and J.~Lehec,
+\textit{Affirmative resolution of Bourgain's slicing problem using Guan's bound},
+arXiv:2412.15044 (2024); Geom.\ Funct.\ Anal.\ (2025).
+
+\bibitem{LW1949}
+L.~H.~Loomis and H.~Whitney,
+\textit{An inequality related to the isoperimetric inequality},
+Bull.\ Amer.\ Math.\ Soc.\ \textbf{55}(10), 961--962 (1949).
+
+\bibitem{Mahler1939}
+K.~Mahler,
+\textit{Ein \"Ubertragungsprinzip f\"ur konvexe K\"orper},
+\v{C}asopis P\v{e}st.\ Mat.\ Fys.\ \textbf{68}, 93--102 (1939).
+
+\bibitem{MilmanPajor1989}
+V.~D.~Milman and A.~Pajor,
+\textit{Isotropic position and inertia ellipsoids and zonoids of the unit ball of a normed $n$-dimensional space},
+Lecture Notes in Math., Vol.\ 1376, Springer, Berlin, pp.\ 64--104 (1989).
+
+\bibitem{RS1957}
+C.~A.~Rogers and G.~C.~Shephard,
+\textit{The difference body of a convex body},
+Arch.\ Math.\ \textbf{8}(3), 220--233 (1957).
+
+\bibitem{SaintRaymond1981}
+J.~Saint-Raymond,
+\textit{Sur le volume des corps convexes sym\'etriques},
+S\'eminaire d'Initiation \`a l'Analyse, 20e ann\'ee (1980/1981), Publ.\ Math.\ Univ.\ Pierre et Marie Curie, Vol.\ 46, Exp.\ No.\ 11 (1981).
+
+\bibitem{Santalo1949}
+L.~A.~Santal\'o,
+\textit{Un invariante af\'in para los cuerpos convexos del espacio de $n$ dimensiones},
+Portugaliae Math.\ \textbf{8}(4), 155--161 (1949).
+
+\bibitem{Schneider2014}
+R.~Schneider,
+\textit{Convex Bodies: The Brunn--Minkowski Theory}, 2nd ed.,
+Encyclopedia of Mathematics and its Applications, Vol.\ 151, Cambridge University Press, Cambridge (2014).
+
+\bibitem{Szasz1917}
+O.~Sz\'asz,
+\textit{\"Uber eine Verallgemeinerung des Hadamardschen Determinantensatzes},
+Monatsh.\ Math.\ Phys.\ \textbf{28}, 253--257 (1917).
+
+\bibitem{Welch1974}
+L.~R.~Welch,
+\textit{Lower bounds on the maximum cross correlation of signals},
+IEEE Trans.\ Inform.\ Theory \textbf{20}(3), 397--399 (1974).
+
+\end{thebibliography}
+
+\end{document}
