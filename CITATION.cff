@@ -5,7 +5,7 @@ authors:
     given-names: "Lluis"
     affiliation: "Independent Researcher, Östersund, Sweden"
 title: "Exact Affine-Invariant Convex-Body Geometry: John-Frame Containment Deficits, l_p Mahler-Volume Stability, Iterated-Pyramid Rogers-Shephard Laws, Loomis-Whitney-Szasz Ratios, and Isotropic-Constant Hierarchies"
-version: "1.0.0"
+version: "1.0.1"
 date-released: "2026-12-07"
 license: "MIT"
 repository-code: "https://github.com/lluiseriksson/convex-body-affine-volume-geometry"

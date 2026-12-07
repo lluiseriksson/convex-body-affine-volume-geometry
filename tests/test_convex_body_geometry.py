@@ -17,8 +17,9 @@ def test_zero_float_ast_audit() -> None:
 def test_theorem_2_1_john_frame_containment_and_welch() -> None:
     res = vcbg.verify_theorem_2_1()
     assert res["simplex3_off_gram"] == "3/4"
-    assert res["pent_S2"] == "359/432"
-    assert res["pent_weighted_ceil"] == "-359/1369"
+    assert res["quad_S2"] == "3298/3249"
+    assert res["quad_weighted_ceil"] == "-1649/4849"
+    assert res["pyramid_c0"] == "3/4"
 
 
 def test_theorem_3_1_mahler_lp_log_concavity_and_stability() -> None:

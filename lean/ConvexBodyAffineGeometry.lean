@@ -94,7 +94,7 @@ theorem john_asymmetric_containment_deficit_list
   exact ⟨by omega, by omega⟩
 
 /-- Theorem 2.1(a3): Structural list induction proving the tightened asymmetric John radius ceiling
-    r*(mu*sum(c_i) - S*r) = sum(c_i*(S - t_i)*(mu*r + S*t_i)) >= 0 when t_i >= -(mu/S)*r. -/
+    r*(S*mu*sum(c_i) - S*r) = sum(c_i*(S - t_i)*(mu*r + S*t_i)) >= 0 when S*t_i >= -mu*r. -/
 theorem john_asymmetric_contact_angle_tightening
     (S mu r : Int) (pts : List (Int × Int))
     (hpts : ∀ p ∈ pts, 0 ≤ p.1 ∧ -(mu * r) ≤ S * p.2 ∧ p.2 ≤ S)
@@ -144,13 +144,12 @@ def sumSqL : List Int → Int
   | [] => 0
   | x :: xs => x ^ 2 + sumSqL xs
 
-/-- Theorem 2.1(b1): Structural list induction proving Cauchy-Schwarz (length xs)*sum(c_i^2) >= (sum c_i)^2
-    and the John-frame off-diagonal Gram energy ceiling m*(d - sum c_i^2) <= d*(m - d). -/
-theorem john_frame_welch_offdiag_energy :
+/-- Helper: Cauchy-Schwarz (length cs) * sum(c_i^2) >= (sum c_i)^2 by nested structural list induction. -/
+private theorem list_cauchy_schwarz :
     ∀ (cs : List Int), (sumL cs) ^ 2 ≤ (cs.length : Int) * sumSqL cs
   | [] => by simp [sumL, sumSqL]
   | c :: cs => by
-    have ih := john_frame_welch_offdiag_energy cs
+    have ih := list_cauchy_schwarz cs
     simp only [sumL, sumSqL, List.length_cons]
     have hlen : ((cs.length + 1 : Nat) : Int) = (cs.length : Int) + 1 := by omega
     rw [hlen]
@@ -175,15 +174,64 @@ theorem john_frame_welch_offdiag_energy :
         omega
     omega
 
-/-- Theorem 2.1(b2): Weighted Welch-John negative contact-angle strengthening:
-    whenever m * S2 >= d^2 (with m >= 2, S2 < d^2), S2 / (d^2 - S2) >= 1 / (m - 1),
-    with exact equality iff m * S2 = d^2 (equiweighted tight frame / regular simplex). -/
+/-- Theorem 2.1(b1): Structural list induction proving BOTH Cauchy-Schwarz
+    (length cs)*sum(c_i^2) >= (sum c_i)^2 AND the John-frame off-diagonal Gram energy ceiling
+    m*(d - S2) <= d*(m - d) for d = sum(c_i), S2 = sum(c_i^2), m = length cs. -/
+theorem john_frame_welch_offdiag_energy (cs : List Int) :
+    let d := sumL cs
+    let S2 := sumSqL cs
+    let m : Int := (cs.length : Int)
+    d ^ 2 ≤ m * S2 ∧ m * (d - S2) ≤ d * (m - d) := by
+  intro d S2 m
+  have hCS : d ^ 2 ≤ m * S2 := list_cauchy_schwarz cs
+  have hid : d * (m - d) - m * (d - S2) = m * S2 - d ^ 2 := by grind
+  exact ⟨hCS, by omega⟩
+
+/-- Theorem 2.1(b2): List-based weighted Rankin-John negative contact-angle strengthening:
+    for any weight list cs with d = sum c_i, S2 = sum c_i^2, m = length cs, and cleared-denominator
+    minimum off-diagonal inner product gN / gD (gD > 0) satisfying the balance ceiling
+    gD * S2 + gN * (d^2 - S2) <= 0 with 0 < d^2 - S2 and 0 < S2, the weighted ceiling
+    -S2 / (d^2 - S2) strictly strengthens Rankin's uniform bound -1 / (m - 1), forcing
+    gN * (m - 1) <= -gD (and gN * (d^2 - S2) <= -gD * S2). -/
 theorem john_asymmetric_simplex_angle_floor
-    (m d S2 : Int) (hCS : d ^ 2 ≤ m * S2) :
+    (cs : List Int) (gN gD : Int)
+    (hgD : 0 < gD) (hS2 : 0 < sumSqL cs)
+    (hden : 0 < (sumL cs) ^ 2 - sumSqL cs)
+    (hbal : gD * sumSqL cs + gN * ((sumL cs) ^ 2 - sumSqL cs) ≤ 0) :
+    let d := sumL cs
+    let S2 := sumSqL cs
+    let m : Int := (cs.length : Int)
     d ^ 2 - S2 ≤ (m - 1) * S2 ∧
-    ((m - 1) * S2 - (d ^ 2 - S2) = m * S2 - d ^ 2) := by
-  have hid : (m - 1) * S2 - (d ^ 2 - S2) = m * S2 - d ^ 2 := by grind
-  exact ⟨by omega, hid⟩
+    gN * (d ^ 2 - S2) ≤ -(gD * S2) ∧
+    gN * (m - 1) ≤ -gD := by
+  intro d S2 m
+  have hCS : d ^ 2 ≤ m * S2 := list_cauchy_schwarz cs
+  have hS2' : 0 < S2 := hS2
+  have hden' : 0 < d ^ 2 - S2 := hden
+  have hbal' : gD * S2 + gN * (d ^ 2 - S2) ≤ 0 := hbal
+  have hstep1 : d ^ 2 - S2 ≤ (m - 1) * S2 := by
+    have : (m - 1) * S2 - (d ^ 2 - S2) = m * S2 - d ^ 2 := by grind
+    omega
+  have hstep2 : gN * (d ^ 2 - S2) ≤ -(gD * S2) := by omega
+  have hgN_neg : gN < 0 := by
+    by_cases h0 : gN < 0
+    · exact h0
+    · have h1 : 0 ≤ gN * (d ^ 2 - S2) := Int.mul_nonneg (by omega) (by omega)
+      have h2 : 0 < gD * S2 := Int.mul_pos hgD hS2'
+      omega
+  have hmul : (-gN) * (d ^ 2 - S2) ≤ (-gN) * ((m - 1) * S2) :=
+    Int.mul_le_mul_of_nonneg_left hstep1 (by omega)
+  have hS2_ineq : gD * S2 ≤ (-gN) * (m - 1) * S2 := by
+    have h1 : (-gN) * (d ^ 2 - S2) = -(gN * (d ^ 2 - S2)) := by grind
+    have h2 : (-gN) * ((m - 1) * S2) = (-gN) * (m - 1) * S2 := by grind
+    omega
+  have hrankin : gN * (m - 1) ≤ -gD := by
+    by_cases hok : gN * (m - 1) ≤ -gD
+    · exact hok
+    · have hpos : 0 < (gD + gN * (m - 1)) * S2 := Int.mul_pos (by omega) hS2'
+      have hrew : (gD + gN * (m - 1)) * S2 = gD * S2 - (-gN) * (m - 1) * S2 := by grind
+      omega
+  exact ⟨hstep1, hstep2, hrankin⟩
 
 /-! ### Section 3: Exact l_p^d Mahler-Volume Log-Concavity & Blaschke-Santalo Stability -/
 
@@ -300,8 +348,7 @@ def binomPrefix (n : Nat) : Nat → Nat
   | 0 => choose n 0
   | m + 1 => binomPrefix n m + choose n (m + 1)
 
-/-- Theorem 4.1(a1): Structural Nat induction establishing binomial boundary and Pascal laws. -/
-theorem binom_pascal_sym :
+private theorem choose_base_laws :
     (∀ n, choose n 0 = 1) ∧
     (∀ n, choose n n = 1) ∧
     (∀ n k, n < k → choose n k = 0) := by
@@ -331,6 +378,37 @@ theorem binom_pascal_sym :
       rw [ih, hgt n (n + 1) (by omega)]
   exact ⟨h0, hdiag, hgt⟩
 
+private theorem choose_sym_aux : ∀ N r, r ≤ N → choose N r = choose N (N - r)
+  | 0, r, hr => by
+    have : r = 0 := by omega
+    subst this; rfl
+  | N + 1, 0, _ => by
+    simp only [Nat.sub_zero]
+    rw [choose_base_laws.1 (N + 1), choose_base_laws.2.1 (N + 1)]
+  | N + 1, r + 1, hr => by
+    by_cases htop : r + 1 = N + 1
+    · rw [htop, Nat.sub_self, choose_base_laws.2.1 (N + 1), choose_base_laws.1 (N + 1)]
+    · have hrN : r < N := by omega
+      have hsub1 : N + 1 - (r + 1) = (N - r - 1) + 1 := by omega
+      rw [hsub1]
+      simp only [choose]
+      have h1 := choose_sym_aux N r (by omega)
+      have h2 := choose_sym_aux N (r + 1) (by omega)
+      have heq1 : N - (r + 1) = N - r - 1 := by omega
+      have heq2 : N - r = (N - r - 1) + 1 := by omega
+      rw [heq1] at h2
+      rw [heq2] at h1
+      omega
+
+/-- Theorem 4.1(a1): Structural Nat induction establishing binomial boundary, Pascal vanishings,
+    and full binomial symmetry C(N, r) = C(N, N - r). -/
+theorem binom_pascal_sym :
+    (∀ n, choose n 0 = 1) ∧
+    (∀ n, choose n n = 1) ∧
+    (∀ n k, n < k → choose n k = 0) ∧
+    (∀ N r, r ≤ N → choose N r = choose N (N - r)) :=
+  ⟨choose_base_laws.1, choose_base_laws.2.1, choose_base_laws.2.2, choose_sym_aux⟩
+
 /-- Helper: Pascal recurrence for binomial prefix sums. -/
 private theorem binomPrefix_succ_row (n m : Nat) :
     binomPrefix (n + 1) (m + 1) = binomPrefix n (m + 1) + binomPrefix n m := by
@@ -354,7 +432,7 @@ theorem binom_row_sum_pow2 : ∀ n : Nat, binomPrefix n n = 2 ^ n
     have ih := binom_row_sum_pow2 n
     rw [binomPrefix_succ_row]
     simp only [binomPrefix]
-    have hgt := binom_pascal_sym.2.2 n (n + 1) (by omega)
+    have hgt := binom_pascal_sym.2.2.1 n (n + 1) (by omega)
     have hpow : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by
       rw [Nat.pow_succ]; omega
     omega
@@ -376,24 +454,8 @@ private theorem binomPrefix_mono (n : Nat) : ∀ a b, a ≤ b → binomPrefix n 
     simp only [binomPrefix]
     omega
 
-private theorem choose_sym : ∀ N r, r ≤ N → choose N r = choose N (N - r)
-  | 0, r, hr => by
-    have h0 : r = 0 := by omega
-    rw [h0]
-  | N + 1, 0, _ => by
-    simp only [Nat.sub_zero]
-    rw [binom_pascal_sym.1 (N + 1), binom_pascal_sym.2.1 (N + 1)]
-  | N + 1, r' + 1, hr => by
-    by_cases htop : r' + 1 = N + 1
-    · rw [htop, Nat.sub_self, binom_pascal_sym.2.1 (N + 1), binom_pascal_sym.1 (N + 1)]
-    · have hsub1 : N + 1 - (r' + 1) = (N - (r' + 1)) + 1 := by omega
-      rw [hsub1]
-      simp only [choose]
-      have h1 := choose_sym N r' (by omega)
-      have h2 := choose_sym N (r' + 1) (by omega)
-      have heq : N - r' = N - (r' + 1) + 1 := by omega
-      rw [heq] at h1
-      omega
+private theorem choose_sym : ∀ N r, r ≤ N → choose N r = choose N (N - r) :=
+  choose_sym_aux
 
 private theorem choose_pos : ∀ N r, r ≤ N → 0 < choose N r
   | 0, r, hr => by
@@ -572,14 +634,41 @@ theorem rogers_shephard_cone_k1_exact (d : Nat) :
 
 /-! ### Section 5: Exact Loomis–Whitney Efficiency & Ellipsoidal Szász–Hadamard Law -/
 
+/-- Helper: integer square vanishes iff base vanishes. -/
+private theorem int_sq_eq_zero_iff (x : Int) : x ^ 2 = 0 ↔ x = 0 := by
+  constructor
+  · intro h
+    by_cases hx : x = 0
+    · exact hx
+    · by_cases hp : 0 < x
+      · have hpos : 0 < x * x := Int.mul_pos hp hp
+        have hsq : x ^ 2 = x * x := by grind
+        omega
+      · have hneg : 0 < -x := by omega
+        have hpos : 0 < (-x) * (-x) := Int.mul_pos hneg hneg
+        have hsq : x ^ 2 = (-x) * (-x) := by grind
+        omega
+  · intro h; rw [h]; rfl
+
 /-- Theorem 5.1(a1): Explicit 2x2 symmetric matrix-entry proof of Hadamard's exact deficit
-    b00 * b11 - det(B) = b01^2 >= 0. -/
+    b00 * b11 - det(B) = b01^2 >= 0 with exact diagonal equality characterization (det = b00*b11 <-> b01 = 0). -/
 theorem hadamard_det_2x2_exact_deficit (b00 b01 b11 : Int) :
-    b00 * b11 - (b00 * b11 - b01 ^ 2) = b01 ^ 2 ∧
-    0 ≤ b00 * b11 - (b00 * b11 - b01 ^ 2) := by
-  have hid : b00 * b11 - (b00 * b11 - b01 ^ 2) = b01 ^ 2 := by grind
+    let detB := b00 * b11 - b01 ^ 2
+    b00 * b11 - detB = b01 ^ 2 ∧
+    0 ≤ b00 * b11 - detB ∧
+    (detB = b00 * b11 ↔ b01 = 0) := by
+  intro detB
+  have hid : b00 * b11 - detB = b01 ^ 2 := by grind
   have hsq := sq_nonneg b01
-  exact ⟨hid, by omega⟩
+  have hiff : detB = b00 * b11 ↔ b01 = 0 := by
+    constructor
+    · intro h
+      have h0 : b01 ^ 2 = 0 := by omega
+      exact (int_sq_eq_zero_iff b01).mp h0
+    · intro h
+      have h0 : b01 ^ 2 = 0 := (int_sq_eq_zero_iff b01).mpr h
+      omega
+  exact ⟨hid, by omega, hiff⟩
 
 /-- Theorem 5.1(a2): Explicit 3x3 symmetric matrix-entry Schur-complement proof of Hadamard's
     inequality det(B) <= a*b*c for every 3x3 SPD matrix B = [[a, d, e], [d, b, f], [e, f, c]]. -/
@@ -654,52 +743,139 @@ private theorem fact_pos : ∀ n : Nat, 0 < fact n
   | 0 => by decide
   | n + 1 => Nat.mul_pos (by omega) (fact_pos n)
 
-/-- Theorem 5.1(b1): Genuine Nat induction proving 1 < (fact (d - 1))^d for all d >= 3,
-    certifying strict separation L_{d,1}(B_1^d) = 1/d! < L_{d,d-1}(B_1^d) = ((d-1)!)^{d/(d-1)}/d!. -/
-theorem loomis_whitney_b1_hierarchy_induction :
-    ∀ d : Nat, 3 ≤ d → 1 < (fact (d - 1)) ^ d
+private theorem fact_lt_pow : ∀ k : Nat, 1 ≤ k → fact k < (k + 1) ^ k
   | 0, h => by omega
-  | 1, h => by omega
-  | 2, h => by omega
-  | 3, _ => by decide
-  | d + 4, _ => by
-    have ih := loomis_whitney_b1_hierarchy_induction (d + 3) (by omega)
-    have hsub1 : d + 3 - 1 = d + 2 := by omega
-    rw [hsub1] at ih
-    have hf_mono : fact (d + 2) ≤ fact (d + 3) := by
-      change fact (d + 2) ≤ (d + 3) * fact (d + 2)
-      have h1 : 1 * fact (d + 2) ≤ (d + 3) * fact (d + 2) := Nat.mul_le_mul_right _ (by omega)
-      omega
-    have hpow1 : (fact (d + 2)) ^ (d + 3) ≤ (fact (d + 3)) ^ (d + 3) := Nat.pow_le_pow_left hf_mono (d + 3)
-    have hpow2 : (fact (d + 3)) ^ (d + 3) ≤ (fact (d + 3)) ^ (d + 4) := by
-      have hpos := fact_pos (d + 3)
-      exact Nat.pow_le_pow_right (by omega) (by omega)
-    have hsub2 : d + 4 - 1 = d + 3 := by omega
-    rw [hsub2]
+  | 1, _ => by decide
+  | k + 2, _ => by
+    have ih := fact_lt_pow (k + 1) (by omega)
+    have hmul : (k + 2) * fact (k + 1) < (k + 2) * (k + 2) ^ (k + 1) :=
+      Nat.mul_lt_mul_of_pos_left ih (by omega)
+    have hpow1 : (k + 2) * (k + 2) ^ (k + 1) = (k + 2) ^ (k + 2) := by
+      rw [Nat.pow_succ (k + 2) (k + 1), Nat.mul_comm]
+    have hpow2 : (k + 2) ^ (k + 2) ≤ (k + 3) ^ (k + 2) :=
+      Nat.pow_le_pow_left (by omega) (k + 2)
+    change (k + 2) * fact (k + 1) < (k + 3) ^ (k + 2)
     omega
 
-/-- Theorem 5.1(b2): Exact multiplicative ellipsoidal Loomis-Whitney-Szasz bound:
-    whenever 0 <= detB <= prodMinors and 0 <= volB2 <= volProjB2, the ellipsoidal ratio
-    satisfies volB2 * detB <= volProjB2 * prodMinors with exact gap factorization. -/
+/-- Theorem 5.1(b1): Genuine Nat induction proving (fact k)^(k + 1) < (fact (k + 1))^k for ALL k >= 1,
+    certifying strict step-by-step k-monotonicity L_{d,k}(B_1^d) < L_{d,k+1}(B_1^d) for every 1 <= k <= d - 2. -/
+theorem loomis_whitney_b1_hierarchy_induction (k : Nat) (hk : 1 ≤ k) :
+    (fact k) ^ (k + 1) < (fact (k + 1)) ^ k := by
+  have hlt : fact k < (k + 1) ^ k := fact_lt_pow k hk
+  have hpos : 0 < (fact k) ^ k := Nat.pow_pos (fact_pos k)
+  have hmul : fact k * (fact k) ^ k < (k + 1) ^ k * (fact k) ^ k :=
+    Nat.mul_lt_mul_of_pos_right hlt hpos
+  have hlhs : (fact k) ^ (k + 1) = fact k * (fact k) ^ k := by
+    rw [Nat.pow_succ, Nat.mul_comm]
+  have hrhs : (fact (k + 1)) ^ k = (k + 1) ^ k * (fact k) ^ k := by
+    change ((k + 1) * fact k) ^ k = (k + 1) ^ k * (fact k) ^ k
+    exact Nat.mul_pow (k + 1) (fact k) k
+  omega
+
+/-- Theorem 5.1(b2): Explicit 3x3 SPD matrix-entry proof of Szasz diagonal equality rigidity:
+    for any 3x3 SPD matrix B = [[a, d, e], [d, b, f], [e, f, c]] (positive diagonal, 2x2 minors, and det),
+    (det B)^2 = M_12 * M_13 * M_23 holds IF AND ONLY IF B is diagonal (d = 0, e = 0, f = 0). -/
 theorem loomis_whitney_ellipsoid_ratio_bound
-    (volB2 volProjB2 detB prodMinors : Int)
-    (hB2 : 0 ≤ volB2) (hball : volB2 ≤ volProjB2)
-    (hdet : 0 ≤ detB) (hszasz : detB ≤ prodMinors) :
-    volProjB2 * prodMinors - volB2 * detB
-      = (volProjB2 - volB2) * prodMinors + volB2 * (prodMinors - detB) ∧
-    volB2 * detB ≤ volProjB2 * prodMinors := by
-  have hid :
-      volProjB2 * prodMinors - volB2 * detB
-        = (volProjB2 - volB2) * prodMinors + volB2 * (prodMinors - detB) := by
+    (a b c d e f : Int) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
+    (hM12 : 0 < a * b - d ^ 2) (hM13 : 0 < a * c - e ^ 2) (hM23 : 0 < b * c - f ^ 2)
+    (hdet : 0 < a * (b * c - f ^ 2) - d * (d * c - f * e) + e * (d * f - b * e)) :
+    let M12 := a * b - d ^ 2
+    let M13 := a * c - e ^ 2
+    let M23 := b * c - f ^ 2
+    let detB := a * (b * c - f ^ 2) - d * (d * c - f * e) + e * (d * f - b * e)
+    detB ^ 2 = M12 * M13 * M23 ↔ d = 0 ∧ e = 0 ∧ f = 0 := by
+  intro M12 M13 M23 detB
+  constructor
+  · intro hEq
+    have hM12p : 0 < M12 := hM12
+    have hM13p : 0 < M13 := hM13
+    have hM23p : 0 < M23 := hM23
+    have hdetp : 0 < detB := hdet
+    have hsz := szasz_det_3x3_exact_identity a b c d e f ha hb hc (by omega) (by omega) (by omega) (by omega)
+    have h1id : M12 * M13 - a * detB = (a * f - d * e) ^ 2 := hsz.1
+    have h2id : M12 * M23 - b * detB = (b * e - d * f) ^ 2 := hsz.2.1
+    have h3id : M13 * M23 - c * detB = (c * d - e * f) ^ 2 := hsz.2.2.1
+    have h1le : a * detB ≤ M12 * M13 := by have := sq_nonneg (a * f - d * e); omega
+    have h2le : b * detB ≤ M12 * M23 := by have := sq_nonneg (b * e - d * f); omega
+    have h3le : c * detB ≤ M13 * M23 := by have := sq_nonneg (c * d - e * f); omega
+    have hadet : 0 ≤ a * detB := Int.mul_nonneg (by omega) (by omega)
+    have hbdet : 0 ≤ b * detB := Int.mul_nonneg (by omega) (by omega)
+    have hcdet : 0 ≤ c * detB := Int.mul_nonneg (by omega) (by omega)
+    have h12 : (a * detB) * (b * detB) ≤ (M12 * M13) * (M12 * M23) :=
+      Int.mul_le_mul h1le h2le hbdet (Int.mul_nonneg (by omega) (by omega))
+    have h123 : ((a * detB) * (b * detB)) * (c * detB) ≤ ((M12 * M13) * (M12 * M23)) * (M13 * M23) :=
+      Int.mul_le_mul h12 h3le hcdet (Int.mul_nonneg (Int.mul_nonneg (by omega) (by omega)) (Int.mul_nonneg (by omega) (by omega)))
+    have hlhs : ((a * detB) * (b * detB)) * (c * detB) = (a * b * c) * detB ^ 3 := by grind
+    have hrhs : ((M12 * M13) * (M12 * M23)) * (M13 * M23) = (M12 * M13 * M23) ^ 2 := by grind
+    rw [hlhs, hrhs, ← hEq] at h123
+    have hpow4 : (detB ^ 2) ^ 2 = detB * detB ^ 3 := by grind
+    rw [hpow4] at h123
+    have hhad := hadamard_3x3_schur_deficit a b c d e f ha hc (by omega)
+    have hhad_le : detB ≤ a * b * c := hhad.2
+    have hdet3_pos : 0 < detB ^ 3 := by
+      have h2 : 0 < detB * detB := Int.mul_pos hdetp hdetp
+      have h3 : 0 < detB * (detB * detB) := Int.mul_pos hdetp h2
+      have hrew : detB ^ 3 = detB * (detB * detB) := by grind
+      omega
+    have hdet_eq : detB = a * b * c := by
+      by_cases he : detB = a * b * c
+      · exact he
+      · have hlt : detB < a * b * c := by omega
+        have hpos : 0 < (a * b * c - detB) * detB ^ 3 := Int.mul_pos (by omega) hdet3_pos
+        have hrew : (a * b * c - detB) * detB ^ 3 = (a * b * c) * detB ^ 3 - detB * detB ^ 3 := by grind
+        omega
+    have hsum0 : a * c * d ^ 2 + (a * f - d * e) ^ 2 + M12 * e ^ 2 = 0 := by
+      have hzero : a * (a * b * c - detB) = 0 := by rw [hdet_eq]; grind
+      have hrew : a * (a * b * c - detB) = a * c * d ^ 2 + (a * f - d * e) ^ 2 + M12 * e ^ 2 := hhad.1
+      omega
+    have hac : 0 < a * c := Int.mul_pos ha hc
+    have ht1 : 0 ≤ a * c * d ^ 2 := Int.mul_nonneg (by omega) (sq_nonneg d)
+    have ht2 : 0 ≤ (a * f - d * e) ^ 2 := sq_nonneg (a * f - d * e)
+    have ht3 : 0 ≤ M12 * e ^ 2 := Int.mul_nonneg (by omega) (sq_nonneg e)
+    have hd0 : d = 0 := by
+      by_cases h : d = 0
+      · exact h
+      · have hd2 : 0 < d ^ 2 := by
+          have hne : d ^ 2 ≠ 0 := fun h0 => h ((int_sq_eq_zero_iff d).mp h0)
+          have := sq_nonneg d
+          omega
+        have := Int.mul_pos hac hd2
+        omega
+    have he0 : e = 0 := by
+      by_cases h : e = 0
+      · exact h
+      · have he2 : 0 < e ^ 2 := by
+          have hne : e ^ 2 ≠ 0 := fun h0 => h ((int_sq_eq_zero_iff e).mp h0)
+          have := sq_nonneg e
+          omega
+        have := Int.mul_pos hM12p he2
+        omega
+    have hf0 : f = 0 := by
+      have hsq0 : (a * f - d * e) ^ 2 = 0 := by omega
+      have hlin0 : a * f - d * e = 0 := (int_sq_eq_zero_iff (a * f - d * e)).mp hsq0
+      rw [hd0, he0] at hlin0
+      by_cases h : f = 0
+      · exact h
+      · by_cases hp : 0 < f
+        · have := Int.mul_pos ha hp; omega
+        · have := Int.mul_pos ha (by omega : 0 < -f)
+          have : a * (-f) = -(a * f) := by grind
+          omega
+    exact ⟨hd0, he0, hf0⟩
+  · intro ⟨hd0, he0, hf0⟩
+    have hM12' : M12 = a * b := by change a * b - d ^ 2 = a * b; rw [hd0]; grind
+    have hM13' : M13 = a * c := by change a * c - e ^ 2 = a * c; rw [he0]; grind
+    have hM23' : M23 = b * c := by change b * c - f ^ 2 = b * c; rw [hf0]; grind
+    have hdet' : detB = a * b * c := by
+      change a * (b * c - f ^ 2) - d * (d * c - f * e) + e * (d * f - b * e) = a * b * c
+      rw [hd0, he0, hf0]; grind
+    rw [hM12', hM13', hM23', hdet']
     grind
-  have h1 : 0 ≤ (volProjB2 - volB2) * prodMinors := Int.mul_nonneg (by omega) (by omega)
-  have h2 : 0 ≤ volB2 * (prodMinors - detB) := Int.mul_nonneg hB2 (by omega)
-  exact ⟨hid, by omega⟩
 
 /-! ### Section 6: Ellipsoidal Section-Projection Duality, Isotropic Constant Hierarchy & Cube Sections -/
 
 /-- Theorem 6.1(a1): Structural list induction proving the Kantorovich ellipsoidal
-    section-to-projection lower bound 4*m*M*(sum w_i)^2 <= (m + M)^2 * (sum w_i*lam_i) * (sum w_i*inv_i)
+    section-to-projection lower bound 4*m*M*(sum w_i*lam_i)*(sum w_i*inv_i) <= P*(m + M)^2*(sum w_i)^2
     for arbitrary dimension d (encoded via cleared-denominator triples (w_i, lam_i, inv_i) with lam_i*inv_i = P). -/
 theorem ellipsoid_section_projection_kantorovich_list
     (m M P : Int) (hm : 0 < m) (hM : m ≤ M) (hP : 0 < P)
@@ -793,18 +969,60 @@ theorem ellipsoid_section_projection_kantorovich_list
              = P * (4 * m * M * S1 * Sm1) - P * (P * (m + M) ^ 2 * W ^ 2) := by grind
     omega
 
-/-- Theorem 6.1(a2): Exact attainment of the ellipsoidal section-to-projection floor 2*eta/(eta^2+1)
-    at the diagonal unit vector u = (v_max +- v_min)/sqrt(2) (aspect ratio eta = r_max/r_min). -/
-theorem ellipsoid_section_projection_attainment_2d (eta : Int) :
-    let uAu := eta ^ 2 + 1
-    let uAinvu := eta ^ 2 + 1
-    uAu * uAinvu = (eta ^ 2 + 1) ^ 2 ∧
-    4 * eta ^ 2 ≤ (eta ^ 2 + 1) ^ 2 := by
-  intro uAu uAinvu
-  have h1 : uAu * uAinvu = (eta ^ 2 + 1) ^ 2 := by grind
-  have h2 : (eta ^ 2 + 1) ^ 2 - 4 * eta ^ 2 = (eta ^ 2 - 1) ^ 2 := by grind
-  have hsq := sq_nonneg (eta ^ 2 - 1)
-  exact ⟨h1, by omega⟩
+/-- Theorem 6.1(a2): Explicit 2D quadratic-form proof of Kantorovich's exact deficit identity
+    and bisector attainment characterization for arbitrary eigenvalues 0 < lam1 <= lam2 and
+    vector u = (x, y): (lam1 + lam2)^2 * ||u||^4 - 4 * (u^T A u) * (lam1*lam2 * u^T A^{-1} u)
+    = (lam2 - lam1)^2 * (x^2 - y^2)^2 >= 0, with equality (when lam1 < lam2) iff x^2 = y^2
+    (i.e. u lies on the exact bisectors (v_max +- v_min)/sqrt(2)). -/
+theorem ellipsoid_section_projection_attainment_2d
+    (lam1 lam2 x y : Int) (h1 : 0 < lam1) (h12 : lam1 ≤ lam2) :
+    let uAu := lam1 * x ^ 2 + lam2 * y ^ 2
+    let uAinvu := lam2 * x ^ 2 + lam1 * y ^ 2
+    let normSq := x ^ 2 + y ^ 2
+    0 ≤ uAu ∧ 0 ≤ uAinvu ∧
+    (lam1 + lam2) ^ 2 * normSq ^ 2 - 4 * uAu * uAinvu
+      = (lam2 - lam1) ^ 2 * (x ^ 2 - y ^ 2) ^ 2 ∧
+    4 * uAu * uAinvu ≤ (lam1 + lam2) ^ 2 * normSq ^ 2 ∧
+    (lam1 < lam2 → (4 * uAu * uAinvu = (lam1 + lam2) ^ 2 * normSq ^ 2 ↔ x ^ 2 = y ^ 2)) := by
+  intro uAu uAinvu normSq
+  have huAu : 0 ≤ uAu := by
+    have t1 : 0 ≤ lam1 * x ^ 2 := Int.mul_nonneg (by omega) (sq_nonneg x)
+    have t2 : 0 ≤ lam2 * y ^ 2 := Int.mul_nonneg (by omega) (sq_nonneg y)
+    omega
+  have huAinvu : 0 ≤ uAinvu := by
+    have t1 : 0 ≤ lam2 * x ^ 2 := Int.mul_nonneg (by omega) (sq_nonneg x)
+    have t2 : 0 ≤ lam1 * y ^ 2 := Int.mul_nonneg (by omega) (sq_nonneg y)
+    omega
+  have hid :
+      (lam1 + lam2) ^ 2 * normSq ^ 2 - 4 * uAu * uAinvu
+        = (lam2 - lam1) ^ 2 * (x ^ 2 - y ^ 2) ^ 2 := by
+    grind
+  have hnonneg : 0 ≤ (lam2 - lam1) ^ 2 * (x ^ 2 - y ^ 2) ^ 2 :=
+    Int.mul_nonneg (sq_nonneg (lam2 - lam1)) (sq_nonneg (x ^ 2 - y ^ 2))
+  have hiff : lam1 < lam2 → (4 * uAu * uAinvu = (lam1 + lam2) ^ 2 * normSq ^ 2 ↔ x ^ 2 = y ^ 2) := by
+    intro hlt
+    constructor
+    · intro hEq
+      have hprod0 : (lam2 - lam1) ^ 2 * (x ^ 2 - y ^ 2) ^ 2 = 0 := by omega
+      have hgap_pos : 0 < (lam2 - lam1) ^ 2 := by
+        have hpos : 0 < lam2 - lam1 := by omega
+        have hmul := Int.mul_pos hpos hpos
+        have hsq : (lam2 - lam1) ^ 2 = (lam2 - lam1) * (lam2 - lam1) := by grind
+        omega
+      have hxy_sq0 : (x ^ 2 - y ^ 2) ^ 2 = 0 := by
+        by_cases h0 : (x ^ 2 - y ^ 2) ^ 2 = 0
+        · exact h0
+        · have hxy_pos : 0 < (x ^ 2 - y ^ 2) ^ 2 := by
+            have := sq_nonneg (x ^ 2 - y ^ 2); omega
+          have := Int.mul_pos hgap_pos hxy_pos
+          omega
+      have hxy0 : x ^ 2 - y ^ 2 = 0 := (int_sq_eq_zero_iff (x ^ 2 - y ^ 2)).mp hxy_sq0
+      omega
+    · intro hxy
+      have h0 : (x ^ 2 - y ^ 2) ^ 2 = 0 := (int_sq_eq_zero_iff (x ^ 2 - y ^ 2)).mpr (by omega)
+      have hmul0 : (lam2 - lam1) ^ 2 * (x ^ 2 - y ^ 2) ^ 2 = 0 := by rw [h0]; grind
+      omega
+  exact ⟨huAu, huAinvu, hid, by omega, hiff⟩
 
 /-- Theorem 6.1(b1): Exact 4-term binomial positivity polynomial certifying L_{B_1^d}^2 < 1/12
     for all d >= 3 (shifted to m = d - 3 >= 0). -/
@@ -833,14 +1051,22 @@ theorem isotropic_cross_vs_cube_step_poly (m : Nat) :
     rw [this]; exact Int.mul_nonneg hm hm4
   exact ⟨hid, by omega⟩
 
+/-- Exact integer numerator and denominator of the simplex step ratio g(d+1)/g(d)
+    = ((d+2)^2 * (d+3) * (d+3)^d) / (12 * (d+1)^(d+3)). -/
+def simplexStepNum (d : Nat) : Nat := (d + 2) ^ 2 * (d + 3) * (d + 3) ^ d
+def simplexStepDen (d : Nat) : Nat := 12 * (d + 1) ^ (d + 3)
+
 /-- Theorem 6.1(b2): Exact step-ratio certificate certifying 1/12 < L_{Delta_d}^2 for all d >= 2:
-    base cases d = 1, 2, 3 plus exact algebraic domination 2*(d + 2)^2 < 3*(d + 1)^2 for all d >= 4. -/
+    evaluates g(d+1)/g(d) < 1 directly from the formula for d = 1, 2, 3 plus exact algebraic
+    domination 2*(d + 2)^2 < 3*(d + 1)^2 for all d >= 4. -/
 theorem isotropic_cube_vs_simplex_step_poly (d : Int) (hd : 4 ≤ d) :
     2 * (d + 2) ^ 2 < 3 * (d + 1) ^ 2 ∧
-    (3 : Int) < 4 ∧ (2000 : Int) < 2916 ∧ (32400 : Int) < 49152 := by
+    simplexStepNum 1 < simplexStepDen 1 ∧
+    simplexStepNum 2 < simplexStepDen 2 ∧
+    simplexStepNum 3 < simplexStepDen 3 := by
   have hid : 3 * (d + 1) ^ 2 - 2 * (d + 2) ^ 2 = (d - 4) ^ 2 + 6 * (d - 4) + 3 := by grind
   have hsq := sq_nonneg (d - 4)
-  exact ⟨by omega, by omega, by omega, by omega⟩
+  exact ⟨by omega, by decide, by decide, by decide⟩
 
 /-- Theorem 6.1(b3): Exact integer-scaled base and step-2 ratio certificate for L_{B_2^d}^2 < L_{B_1^d}^2
     (d >= 2): for every pi >= 314/100, a_2 = 9/pi^2 < 1, a_3 = 8/pi^2 < 1, and a_{d+2}/a_d <= 625/(81*pi^2) < 1. -/
@@ -854,16 +1080,40 @@ theorem isotropic_ball_vs_cross_base_and_step (piN : Int) (hpi : 314 ≤ piN) :
     omega
   exact ⟨by omega, by omega, by omega⟩
 
-/-- Theorem 6.1(c): Exact integer-cleared squared ordering of the k-sparse cube diagonal sections
+/-- Exact Polya-Ball alternating sum sum_{j=0}^{m} (-1)^j * C(k, j) * (k - 2*j)^(k - 1)
+    evaluated directly from our inductive choose and fact definitions. -/
+def polyaBallAltSum (k : Nat) : Nat → Int
+  | 0 => (choose k 0 : Int) * ((k : Int) ^ (k - 1))
+  | j + 1 =>
+    let sgn : Int := if (j + 1) % 2 = 0 then 1 else -1
+    polyaBallAltSum k j + sgn * (choose k (j + 1) : Int) * (((k : Int) - 2 * ((j + 1 : Nat) : Int)) ^ (k - 1))
+
+def cubeSecSqNum (k : Nat) : Int :=
+  let s := polyaBallAltSum k (k / 2)
+  (k : Int) * s ^ 2
+
+def cubeSecSqDen (k : Nat) : Int :=
+  ((2 ^ (k - 1) * fact (k - 1) : Nat) : Int) ^ 2
+
+/-- Proposition 6.2: Direct evaluation of the classical Polya-Hensley-Ball alternating sum S_k^2
+    from choose and fact, certifying the exact non-monotone ordering
     S_1^2 = 1 < S_3^2 = 27/16 < S_4^2 = 16/9 < S_5^2 = 66125/36864 < 6/pi < 2 = S_2^2
     for every pi in [314/100, 315/100]. -/
 theorem cube_diagonal_sections_exact_ordering
     (piN : Int) (hlo : 314 ≤ piN) (hhi : piN ≤ 315) :
-    (16 : Int) < 27 ∧
-    27 * 9 < 16 * 16 ∧
-    16 * 36864 < 9 * 66125 ∧
-    66125 * piN < 600 * 36864 ∧
-    600 < 2 * piN := by
-  exact ⟨by omega, by omega, by omega, by omega, by omega⟩
+    cubeSecSqNum 1 * cubeSecSqDen 3 < cubeSecSqNum 3 * cubeSecSqDen 1 ∧
+    cubeSecSqNum 3 * cubeSecSqDen 4 < cubeSecSqNum 4 * cubeSecSqDen 3 ∧
+    cubeSecSqNum 4 * cubeSecSqDen 5 < cubeSecSqNum 5 * cubeSecSqDen 4 ∧
+    cubeSecSqNum 5 * piN < 600 * cubeSecSqDen 5 ∧
+    600 * cubeSecSqDen 2 < cubeSecSqNum 2 * piN := by
+  have h13 : cubeSecSqNum 1 * cubeSecSqDen 3 < cubeSecSqNum 3 * cubeSecSqDen 1 := by decide
+  have h34 : cubeSecSqNum 3 * cubeSecSqDen 4 < cubeSecSqNum 4 * cubeSecSqDen 3 := by decide
+  have h45 : cubeSecSqNum 4 * cubeSecSqDen 5 < cubeSecSqNum 5 * cubeSecSqDen 4 := by decide
+  have hN5 : cubeSecSqNum 5 = 264500 := by decide
+  have hD5 : cubeSecSqDen 5 = 147456 := by decide
+  have hN2 : cubeSecSqNum 2 = 8 := by decide
+  have hD2 : cubeSecSqDen 2 = 4 := by decide
+  rw [hN5, hD5, hN2, hD2]
+  exact ⟨h13, h34, h45, by omega, by omega⟩
 
 end ConvexBodyAffineGeometry

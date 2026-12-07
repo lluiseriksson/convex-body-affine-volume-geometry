@@ -1,15 +1,15 @@
 """
-Exact zero-float SymPy verification suite for:
-  "Exact Affine-Invariant Convex-Body Geometry: John-Frame Containment Deficits,
-   l_p Mahler-Volume Stability, Iterated-Pyramid Rogers-Shephard Laws,
-   Loomis-Whitney-Szasz Ratios, and Isotropic-Constant Hierarchies"
+Zero-float exact symbolic verification suite for:
+  "Exact Affine-Invariant Convex-Body Geometry:
+   John-Frame Containment Deficits, l_p^d Mahler-Volume Stability,
+   Iterated-Pyramid Rogers-Shephard Laws, Loomis-Whitney-Szasz Ratios,
+   and Isotropic-Constant Hierarchies"
 
-Strict AST zero-float discipline (ZERO_FLOAT_AST_CLEAN):
-  - Zero float literals
-  - Zero float(), Float(), .evalf(), .N() calls
-  - Zero raw int/int true division (uses sympy.Rational exclusively)
-Note: strict sign checks on transcendental expressions (e.g. pi, log, polygamma)
-use SymPy's internal arbitrary-precision certified sign evaluation (mpmath).
+Every test runs under a static AST zero-float audit (no float literals, no float()/Float(),
+no .evalf()/.N(), and no raw int/int true divisions); all exact identities use SymPy
+Rational / Integer / symbolic algebra, with certified exact symbolic sign checks
+(which internally use SymPy's exact interval/mpmath evaluators when comparing
+transcendentals such as pi or Gamma values).
 """
 
 from __future__ import annotations
@@ -17,21 +17,24 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 import sympy as sp
-from sympy import Matrix, Rational, binomial, factorial, gamma, integrate, log, pi, polygamma, simplify, sqrt
+from sympy import Rational, Matrix, pi, sqrt, log, gamma, polygamma, binomial, factorial, simplify, integrate, cot, sin, oo
 
+
+# ---------------------------------------------------------------------------
+# Static AST Zero-Float Audit
+# ---------------------------------------------------------------------------
 
 def audit_zero_float_ast(filepath: Path) -> bool:
-    """Enforce zero float literals, zero float/Float/evalf/N calls, and zero raw int/int division."""
-    src = filepath.read_text(encoding="utf-8")
-    tree = ast.parse(src, filename=str(filepath))
+    """Enforce zero float literals, zero float/Float/evalf/N calls, and zero raw int/int divisions."""
+    tree = ast.parse(filepath.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, float):
-            raise AssertionError(f"Float literal at {filepath}:{node.lineno}")
+            raise AssertionError(f"Float literal {node.value!r} forbidden at line {node.lineno}")
         if isinstance(node, ast.Call):
-            fn = node.func
-            name = fn.id if isinstance(fn, ast.Name) else (fn.attr if isinstance(fn, ast.Attribute) else "")
-            if name in ("float", "Float", "evalf", "N"):
-                raise AssertionError(f"Forbidden float call {name} at {filepath}:{node.lineno}")
+            if isinstance(node.func, ast.Name) and node.func.id in {"float", "Float"}:
+                raise AssertionError(f"Call to {node.func.id} forbidden at line {node.lineno}")
+            if isinstance(node.func, ast.Attribute) and node.func.attr in {"evalf", "N"}:
+                raise AssertionError(f"Call to .{node.func.attr}() forbidden at line {node.lineno}")
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
             if (
                 isinstance(node.left, ast.Constant)
@@ -39,26 +42,25 @@ def audit_zero_float_ast(filepath: Path) -> bool:
                 and isinstance(node.right, ast.Constant)
                 and isinstance(node.right.value, int)
             ):
-                raise AssertionError(f"Raw int/int true division at {filepath}:{node.lineno}")
+                raise AssertionError(f"Raw int/int division forbidden at line {node.lineno}")
     return True
 
 
 # ---------------------------------------------------------------------------
-# Verification 1: Theorem 2.1 (John-Frame Containment Deficits & Welch-John Bounds)
+# Verification 1: Theorem 2.1 (John-Frame Containment Deficits & Rankin-John Bounds)
 # ---------------------------------------------------------------------------
 
 def verify_theorem_2_1() -> dict[str, str]:
     """
     Verify Theorem 2.1 directly on explicit R^2 and R^3 John decompositions:
     (a) Exact symmetric containment deficit d - ||x||^2 = sum c_i (1 - <x, u_i>^2) >= 0 on the 3-cube
-        and regular hexagon (m = 6 symmetric pairs / m = 3 axes);
+        and regular hexagon (m = 3 symmetric axis pairs, c_i = 2/3);
     (b) Exact asymmetric containment deficit r*(d - r) = sum c_i (1 - <x, u_i>)(r + <x, u_i>) >= 0
-        on the regular 3-simplex (d = 3, m = 4, exact attainment r = 3 at vertices) and on a
-        non-uniform weighted 2D John pentagon frame (m = 5, d = 2, verifying strict weighted Welch-John
-        angle improvement over -1/(m-1)).
+        and negative-support tightening r*(mu*d - r) >= 0 (r <= mu*d) on the regular 3-simplex,
+        single-vertex contact-weight rigidity (c_- = 3/4, r = 3) on a non-simplex 3D square pyramid,
+        and strict weighted Rankin-John angle strengthening on a non-antipodal non-uniform 2D 4-vector frame.
     """
-    # (a) Explicit regular 3-simplex in John position (d = 3, m = 4, c_i = 3/4):
-    # Contact unit vectors u_i in R^3:
+    # (a1) Explicit regular 3-simplex in John position (d = 3, m = 4, c_i = 3/4):
     u_simp = [
         Matrix([1, 1, 1]) / sqrt(3),
         Matrix([1, -1, -1]) / sqrt(3),
@@ -71,7 +73,7 @@ def verify_theorem_2_1() -> dict[str, str]:
     assert simplify(I3_check - sp.eye(3)) == sp.zeros(3, 3)
     assert simplify(bal_check) == sp.zeros(3, 1)
 
-    # Check exact off-diagonal Gram energy sum_{i!=j} c_i c_j <u_i,u_j>^2 = d - sum c_i^2 = 3 - 9/4 = 3/4
+    # Exact off-diagonal Gram energy sum_{i!=j} c_i c_j <u_i,u_j>^2 = d - sum c_i^2 = 3 - 9/4 = 3/4
     off_gram = sp.Integer(0)
     off_lin = sp.Integer(0)
     for i in range(4):
@@ -84,7 +86,7 @@ def verify_theorem_2_1() -> dict[str, str]:
     assert simplify(off_gram - Rational(3, 4)) == 0
     assert simplify(off_lin + Rational(9, 4)) == 0
 
-    # Vertex x_v = -3 * u_0 attains r = 3 with exact deficit 0; interior x_int = -u_0 + (1/2)u_1
+    # Vertex x_v = -3 * u_0 attains r = 3 with exact deficit 0; interior x_int strictly positive
     x_v = -3 * u_simp[0]
     r_v = sqrt(simplify((x_v.T * x_v)[0, 0]))
     assert r_v == sp.Integer(3)
@@ -94,59 +96,103 @@ def verify_theorem_2_1() -> dict[str, str]:
     )
     assert simplify(def_v) == 0
 
-    x_int = Matrix([Rational(1, 2), Rational(-1, 3), Rational(1, 6)])
-    r_int = sqrt(simplify((x_int.T * x_int)[0, 0]))
-    for u in u_simp:
-        assert bool(simplify(1 - (x_int.T * u)[0, 0]) >= 0)
-    def_int = simplify(
+    # Negative-support tightening eq. (4) along ray v = u_0: min_i <v, u_i> = -1/3 => mu = 1/3, r <= mu*d = 1!
+    v_ray = u_simp[0]
+    mu_ray = -min(simplify((v_ray.T * u)[0, 0]) for u in u_simp)
+    assert mu_ray == Rational(1, 3)
+    x_tight = Rational(4, 5) * v_ray
+    r_tight = Rational(4, 5)
+    tight_def = simplify(
         sum(
-            c * (1 - (x_int.T * u)[0, 0]) * (r_int + (x_int.T * u)[0, 0])
+            c * (1 - (x_tight.T * u)[0, 0]) * (mu_ray * r_tight + (x_tight.T * u)[0, 0])
             for c, u in zip(c_simp, u_simp)
         )
     )
-    assert simplify(def_int - r_int * (3 - r_int)) == 0
-    assert bool(def_int > 0)
-
-    # (b) Non-uniform weighted asymmetric John frame in R^2 (d = 2, m = 5):
-    # u_1 = (1, 0), u_2 = (-1, 0), u_3 = (0, 1), u_4 = (3/5, -4/5), u_5 = (-3/5, -4/5)
-    # Solve sum c_i u_i = 0, sum c_i u_i u_i^T = I_2 with c_4 = c_5 = 25/32, c_3 = 5/4? Check:
-    # u_4 u_4^T + u_5 u_5^T = diag(18/25, 32/25); for y-balance: c_3 - (8/5)*c_4 = 0 => c_3 = (8/5)*c_4.
-    # For y-isotropy: c_3 + (32/25)*c_4 = 1 => (72/25)*c_4 = 1 => c_4 = c_5 = 25/72, c_3 = 5/9.
-    # For x-isotropy: c_1 + c_2 + (18/25)*c_4 = 1 => c_1 + c_2 = 1 - 1/4 = 3/4; take c_1 = c_2 = 3/8!
-    u_pent = [
-        Matrix([1, 0]),
-        Matrix([-1, 0]),
-        Matrix([0, 1]),
-        Matrix([Rational(3, 5), Rational(-4, 5)]),
-        Matrix([Rational(-3, 5), Rational(-4, 5)]),
-    ]
-    c_pent = [Rational(3, 8), Rational(3, 8), Rational(5, 9), Rational(25, 72), Rational(25, 72)]
-    assert sum(c_pent) == sp.Integer(2)
-    assert simplify(sum((c * (u * u.T) for c, u in zip(c_pent, u_pent)), sp.zeros(2, 2)) - sp.eye(2)) == sp.zeros(2, 2)
-    assert simplify(sum((c * u for c, u in zip(c_pent, u_pent)), sp.zeros(2, 1))) == sp.zeros(2, 1)
-    S2_pent = sum(c**2 for c in c_pent)
-    # Uniform floor is 1/(m-1) = 1/4; weighted bound is S2/(d^2 - S2) > 1/4 strictly!
-    weighted_angle_ceil = simplify(-S2_pent / (4 - S2_pent))
-    assert simplify(Rational(-1, 4) - weighted_angle_ceil) > 0
-    # Verify exact minimum pairwise inner product (-1) <= weighted_angle_ceil
-    min_ip = min(
-        simplify((u_pent[i].T * u_pent[j])[0, 0])
-        for i in range(5)
-        for j in range(5)
-        if i != j
+    assert simplify(tight_def - r_tight * (mu_ray * 3 - r_tight)) == 0
+    assert bool(tight_def > 0)
+    # Exact attainment at x = u_0 (r = 1 = mu * d)
+    x_tight_eq = v_ray
+    tight_def_eq = simplify(
+        sum(
+            c * (1 - (x_tight_eq.T * u)[0, 0]) * (mu_ray * 1 + (x_tight_eq.T * u)[0, 0])
+            for c, u in zip(c_simp, u_simp)
+        )
     )
-    assert min_ip == sp.Integer(-1)
-    assert min_ip <= weighted_angle_ceil
+    assert tight_def_eq == 0
 
-    # Symmetric containment check on 3-cube contact frame (u_i = e_i, c_i = 1)
+    # (a2) Explicit 3D square pyramid in John position (m = 5, NOT a simplex!) attaining ||x|| = 3 = d
+    # with single-vertex contact weight c_0 = d/(d+1) = 3/4:
+    u_pyr = [
+        Matrix([0, 0, -1]),
+        Matrix([2 * sqrt(2) / 3, 0, Rational(1, 3)]),
+        Matrix([-2 * sqrt(2) / 3, 0, Rational(1, 3)]),
+        Matrix([0, 2 * sqrt(2) / 3, Rational(1, 3)]),
+        Matrix([0, -2 * sqrt(2) / 3, Rational(1, 3)]),
+    ]
+    c_pyr = [Rational(3, 4), Rational(9, 16), Rational(9, 16), Rational(9, 16), Rational(9, 16)]
+    assert simplify(sum((c * (u * u.T) for c, u in zip(c_pyr, u_pyr)), sp.zeros(3, 3)) - sp.eye(3)) == sp.zeros(3, 3)
+    assert simplify(sum((c * u for c, u in zip(c_pyr, u_pyr)), sp.zeros(3, 1))) == sp.zeros(3, 1)
+    x_apex = Matrix([0, 0, 3])
+    for u in u_pyr:
+        assert bool(simplify(1 - (x_apex.T * u)[0, 0]) >= 0)
+    pyr_def = simplify(
+        sum(c * (1 - (x_apex.T * u)[0, 0]) * (3 + (x_apex.T * u)[0, 0]) for c, u in zip(c_pyr, u_pyr))
+    )
+    assert pyr_def == 0
+    assert c_pyr[0] == Rational(3, 4)
+
+    # (b) Non-antipodal, non-uniform weighted asymmetric John frame in R^2 (d = 2, m = 4):
+    # u_{1,2} = (+-3/5, 4/5) with c_1 = 25/57; u_{3,4} = (+-sqrt(39)/8, -5/8) with c_2 = 32/57.
+    u_quad = [
+        Matrix([Rational(3, 5), Rational(4, 5)]),
+        Matrix([Rational(-3, 5), Rational(4, 5)]),
+        Matrix([sqrt(39) / 8, Rational(-5, 8)]),
+        Matrix([-sqrt(39) / 8, Rational(-5, 8)]),
+    ]
+    c_quad = [Rational(25, 57), Rational(25, 57), Rational(32, 57), Rational(32, 57)]
+    assert sum(c_quad) == sp.Integer(2)
+    assert simplify(sum((c * (u * u.T) for c, u in zip(c_quad, u_quad)), sp.zeros(2, 2)) - sp.eye(2)) == sp.zeros(2, 2)
+    assert simplify(sum((c * u for c, u in zip(c_quad, u_quad)), sp.zeros(2, 1))) == sp.zeros(2, 1)
+    S2_quad = sum(c**2 for c in c_quad)
+    assert S2_quad == Rational(3298, 3249)
+    # Uniform Rankin ceiling is -1/(m-1) = -1/3; weighted ceiling is -S2/(4-S2) = -1649/4849 < -1/3 strictly!
+    weighted_angle_ceil = simplify(-S2_quad / (4 - S2_quad))
+    assert weighted_angle_ceil == Rational(-1649, 4849)
+    assert simplify(Rational(-1, 3) - weighted_angle_ceil) > 0
+    # Verify non-antipodal (min_ip > -1) AND min_ip <= weighted_angle_ceil
+    ips = [
+        simplify((u_quad[i].T * u_quad[j])[0, 0])
+        for i in range(4)
+        for j in range(4)
+        if i != j
+    ]
+    min_ip = min(ips)
+    assert bool(min_ip > -1)
+    assert bool(min_ip <= weighted_angle_ceil)
+
+    # (c) Symmetric containment deficit checks on 3-cube AND regular hexagon (m = 3 axes, c_j = 2/3)
     x_cube = Matrix([Rational(1, 2), Rational(-1, 3), Rational(2, 3)])
-    sym_def = sum(sp.Integer(1) * (1 - x_cube[i] ** 2) for i in range(3))
-    assert simplify(sym_def - (3 - (x_cube.T * x_cube)[0, 0])) == 0
+    sym_def_cube = sum(sp.Integer(1) * (1 - x_cube[i] ** 2) for i in range(3))
+    assert simplify(sym_def_cube - (3 - (x_cube.T * x_cube)[0, 0])) == 0
+
+    u_hex = [
+        Matrix([1, 0]),
+        Matrix([Rational(1, 2), sqrt(3) / 2]),
+        Matrix([Rational(-1, 2), sqrt(3) / 2]),
+    ]
+    c_hex = [Rational(2, 3)] * 3
+    assert simplify(sum((c * (u * u.T) for c, u in zip(c_hex, u_hex)), sp.zeros(2, 2)) - sp.eye(2)) == sp.zeros(2, 2)
+    x_hex = Matrix([Rational(1, 2), Rational(1, 3)])
+    for u in u_hex:
+        assert bool(simplify(1 - (x_hex.T * u)[0, 0] ** 2) >= 0)
+    sym_def_hex = simplify(sum(c * (1 - (x_hex.T * u)[0, 0] ** 2) for c, u in zip(c_hex, u_hex)))
+    assert simplify(sym_def_hex - (2 - (x_hex.T * x_hex)[0, 0])) == 0
 
     return {
         "simplex3_off_gram": str(off_gram),
-        "pent_S2": str(S2_pent),
-        "pent_weighted_ceil": str(weighted_angle_ceil),
+        "quad_S2": str(S2_quad),
+        "quad_weighted_ceil": str(weighted_angle_ceil),
+        "pyramid_c0": str(c_pyr[0]),
     }
 
 
@@ -157,14 +203,23 @@ def verify_theorem_2_1() -> dict[str, str]:
 def verify_theorem_3_1() -> dict[str, str]:
     """
     Verify Theorem 3.1 directly for l_p^d balls across d in {2, 3, 4}:
-    (a) Exact closed-form Mahler volume M(B_p^d), strict log-concavity curvature constants
-        c_d = -f_d''(1/2) > 0 and C_d = -f_d''(0) > c_d, exact d = 2 closed forms
-        c_2 = 8 - 2*pi^2/3 and C_2 = 2*pi^2/3 - 3;
+    (a) Exact closed-form Mahler volume M(B_p^d), exact d = 2 reflection-formula closure
+        M(B_{1/t}^2) = 8*pi*t*(1-t)*cot(pi*t)/(1-2*t), strict log-concavity curvature constants
+        c_d = -f_d''(1/2) > 0 and C_d = -f_d''(0) > c_d, and exact d = 2 closed forms
+        c_2 = 8 - 2*pi^2/3, C_2 = 2*pi^2/3 - 3, c_2 + C_2 = 5;
     (b) Exact two-sided quadratic Blaschke-Santalo stability sandwich
         (c_d/2)*(1/p - 1/2)^2 <= ln(M(B_2^d)/M(B_p^d)) <= (C_d/2)*(1/p - 1/2)^2
         verified at p = 1 (t = 1), p = 4/3 (t = 3/4), and p = 4 (t = 1/4) for d in {2, 3, 4}.
     """
     t = sp.Symbol("t", real=True, positive=True)
+
+    # Exact d = 2 reflection-formula closure M(B_{1/t}^2) = 8*pi*t*(1-t)*cot(pi*t)/(1-2*t) on (0,1)\{1/2}
+    for tv in (Rational(1, 4), Rational(1, 3), Rational(3, 4)):
+        M2_gamma = simplify(
+            16 * (gamma(1 + tv) * gamma(2 - tv)) ** 2 / (gamma(1 + 2 * tv) * gamma(1 + 2 * (1 - tv)))
+        )
+        M2_cot = simplify(8 * pi * tv * (1 - tv) * cot(pi * tv) / (1 - 2 * tv))
+        assert simplify(M2_gamma - M2_cot) == 0
 
     # Exact d = 2 closed-form curvature constants
     c2_exact = simplify(sp.expand_func(2 * sp.Integer(4) * polygamma(1, sp.Integer(2)) - 2 * (pi**2 - 8)))
@@ -221,17 +276,32 @@ def verify_theorem_3_1() -> dict[str, str]:
 
 def verify_theorem_4_1() -> dict[str, str]:
     """
-    Verify Theorem 4.1 by exact symbolic multivariate integration of difference-body slices
-    and exact combinatorial Vandermonde/recurrence identities:
-    (a) Exact iterated-pyramid integral R(d, k) = (d+k)!/d! * int_{Z_k} (2 - ||z||_1)^d dz
-        equals the central binomial band sum_{j=0}^d C(d+2k, k+j) = 2^{d+2k} - 2*sum_{r=0}^{k-1} C(d+2k, r)
-        for all (d, k) with 0 <= d <= 3 and 1 <= k <= 3;
-    (b) Exact two-term recurrence R_{n, k+1} = 2*R_{n, k} - 2*C(n+k, k), endpoints R_{n,0} = 2^n,
-        R_{n,n-1} = R_{n,n} = C(2n, n), and strict monotonicity for 0 <= k <= n - 2 (n = 1..8);
-    (c) Exact base-independent single-pyramid formula R_{d+1, 1} = 2^{d+2} - 2.
+    Verify Theorem 4.1 by BOTH independent direct k-dimensional Cartesian integration over Z_k
+    (k = 1 and k = 2 hexagon without Beta-density reduction) AND orthant Beta integration
+    for 0 <= d <= 3, 1 <= k <= 3, plus exact Vandermonde/recurrence/monotonicity laws (n = 1..8).
     """
-    u, v = sp.symbols("u v", nonnegative=True)
+    u, v, z1, z2 = sp.symbols("u v z1 z2", real=True)
 
+    def rs_band(n: int, k: int) -> sp.Integer:
+        return sum((binomial(n + k, k + j) for j in range(n - k + 1)), sp.Integer(0))
+
+    # Independent direct Cartesian integration over Z_1 = [-1, 1] and Z_2 = Sigma_2 - Sigma_2
+    # (hexagon: Q1={z1>=0,z2>=0,z1+z2<=1}, Q3={z1<=0,z2<=0,-z1-z2<=1}, Q2=[-1,0]x[0,1], Q4=[0,1]x[-1,0])
+    for d in range(4):
+        # k = 1 direct Cartesian integral: (d+1) * int_{-1}^1 (2 - |z1|)^d dz1
+        I_k1 = (d + 1) * (
+            integrate((2 - z1) ** d, (z1, 0, 1)) + integrate((2 + z1) ** d, (z1, -1, 0))
+        )
+        assert simplify(I_k1 - rs_band(d + 1, 1)) == 0
+        # k = 2 direct 2D Cartesian integral over all 4 quadrants of Z_2:
+        q1 = integrate(integrate((2 - z1 - z2) ** d, (z2, 0, 1 - z1)), (z1, 0, 1))
+        q3 = integrate(integrate((2 + z1 + z2) ** d, (z2, -1 - z1, 0)), (z1, -1, 0))
+        q2 = integrate(integrate((2 + z1 - z2) ** d, (z2, 0, 1)), (z1, -1, 0))
+        q4 = integrate(integrate((2 - z1 + z2) ** d, (z2, -1, 0)), (z1, 0, 1))
+        I_k2 = simplify(factorial(d + 2) / factorial(d) * (q1 + q2 + q3 + q4))
+        assert I_k2 == rs_band(d + 2, 2)
+
+    # General orthant Beta integral for 0 <= d <= 3, 1 <= k <= 3
     def rs_integral(d: int, k: int) -> sp.Expr:
         total = sp.Integer(0)
         for p in range(k + 1):
@@ -248,9 +318,6 @@ def verify_theorem_4_1() -> dict[str, str]:
                 term = integrate(inner, (u, 0, 1))
             total += binomial(k, p) * term
         return simplify(total * factorial(d + k) / factorial(d))
-
-    def rs_band(n: int, k: int) -> sp.Integer:
-        return sum((binomial(n + k, k + j) for j in range(n - k + 1)), sp.Integer(0))
 
     for d in range(4):
         for k in range(1, 4):
@@ -285,30 +352,35 @@ def verify_theorem_4_1() -> dict[str, str]:
 
 def verify_theorem_5_1() -> dict[str, str]:
     """
-    Verify Theorem 5.1 directly on l_p^d balls, coordinate simplices, and explicit non-axis-aligned
-    3x3 ellipsoids E(A) = {x : x^T A x <= 1}:
+    Verify Theorem 5.1 directly on l_p^d balls (p in {1, 4/3, 2, 3}), standard simplices Sigma_d,
+    and an explicit coupled 3x3 ellipsoid E(A) with shape matrix B = A^{-1}:
     (a) Exact monotone Loomis-Whitney chain L_{d,1}(B_p^d) < ... < L_{d,d-1}(B_p^d) < 1 and strict
-        p-monotonicity L_{d,k}(B_1^d) = L_{d,k}(Sigma_d) < L_{d,k}(B_2^d) < L_{d,k}(B_inf^d) = 1;
-    (b) Exact ellipsoidal Loomis-Whitney-Szasz identity L_{d,k}(E(A)) = L_{d,k}(B_2^d) * (det B / prod det B_{S,S}^{1/C(d-1,k-1)})^{1/2}
-        verified on an explicit coupled 3x3 SPD matrix B = A^{-1} for k = 1 (Hadamard) and k = 2 (Szasz),
-        including Jacobi's complementary minor identities.
+        p-monotonicity L_{d,k}(Sigma_d) = L_{d,k}(B_1^d) < L_{d,k}(B_{4/3}^d) < L_{d,k}(B_2^d) < L_{d,k}(B_3^d) < 1;
+    (b) Exact ellipsoidal Loomis-Whitney-Szasz factorization on coupled 3x3 SPD B = A^{-1} for k = 1, 2
+        together with Jacobi complementary minor identities and strict Szasz-over-Hadamard tightening.
     """
-    # (a) Exact l_p^d and simplex Loomis-Whitney efficiency ratios for d = 3, 4
+    # (a) Exact l_p^d and standard-simplex Loomis-Whitney efficiency ratios for d = 3, 4
+    def L_lp(d: int, k: int, p: Rational) -> sp.Expr:
+        return gamma(1 + k / p) ** Rational(d, k) / gamma(1 + d / p)
+
     for d in (3, 4):
         for k in range(1, d):
-            L1 = factorial(k) ** Rational(d, k) / factorial(d)
-            L2 = gamma(1 + Rational(k, 2)) ** Rational(d, k) / gamma(1 + Rational(d, 2))
-            assert bool(0 < L1 < L2 < 1)
-        # Strict monotonicity in k: L_{d,1} < L_{d,2} < ... < L_{d,d-1}
+            # Direct standard simplex projection ratio: vol_d(Sigma_d) = 1/d!, vol_k(pi_S(Sigma_d)) = 1/k!
+            num_proj = binomial(d, k)
+            exp_bt = binomial(d - 1, k - 1)
+            L_simp = Rational(1, factorial(d)) / (Rational(1, factorial(k)) ** Rational(num_proj, exp_bt))
+            L1 = L_lp(d, k, sp.Integer(1))
+            L43 = L_lp(d, k, Rational(4, 3))
+            L2 = L_lp(d, k, sp.Integer(2))
+            L3 = L_lp(d, k, sp.Integer(3))
+            assert simplify(L_simp - L1) == 0
+            assert bool(0 < L1 < L43 < L2 < L3 < 1)
+        # Strict monotonicity in k across p in {1, 4/3, 2, 3}
         for k in range(1, d - 1):
-            L1_k = factorial(k) ** Rational(d, k) / factorial(d)
-            L1_k1 = factorial(k + 1) ** Rational(d, k + 1) / factorial(d)
-            L2_k = gamma(1 + Rational(k, 2)) ** Rational(d, k) / gamma(1 + Rational(d, 2))
-            L2_k1 = gamma(1 + Rational(k + 1, 2)) ** Rational(d, k + 1) / gamma(1 + Rational(d, 2))
-            assert bool(L1_k < L1_k1)
-            assert bool(L2_k < L2_k1)
+            for p_val in (sp.Integer(1), Rational(4, 3), sp.Integer(2), sp.Integer(3)):
+                assert bool(L_lp(d, k, p_val) < L_lp(d, k + 1, p_val))
 
-    # (b) Explicit coupled 3x3 SPD matrix B = A^{-1} = U diag(1, 4, 9) U^T with exact rational entries
+    # (b) Explicit coupled 3x3 SPD shape matrix B = A^{-1} = U diag(1, 4, 9) U^T with exact rational entries
     U3 = Rational(1, 3) * Matrix([[2, -2, 1], [1, 2, 2], [2, 1, -2]])
     assert U3.T * U3 == sp.eye(3)
     B3 = simplify(U3 * Matrix.diag(sp.Integer(1), sp.Integer(4), sp.Integer(9)) * U3.T)
@@ -324,7 +396,6 @@ def verify_theorem_5_1() -> dict[str, str]:
     M13 = simplify(B3[[0, 2], [0, 2]].det())
     M23 = simplify(B3[1:, 1:].det())
     assert M12 > 0 and M13 > 0 and M23 > 0
-    # Verify exact Jacobi complementary minor identities directly on B3
     a, b, c = B3[0, 0], B3[1, 1], B3[2, 2]
     d_, e_, f_ = B3[0, 1], B3[0, 2], B3[1, 2]
     assert simplify(M12 * M13 - a * det_B3 - (a * f_ - d_ * e_) ** 2) == 0
@@ -333,8 +404,7 @@ def verify_theorem_5_1() -> dict[str, str]:
     prod_2x2 = simplify(M12 * M13 * M23)
     assert prod_2x2 > det_B3**2
 
-    # Verify exact rotational penalty ratios < 1 and Szasz (k=2) strictly tighter than Hadamard (k=1):
-    # pen_k1^4 = (det B / prod_diag)^2 < (det B)^2 / prod_2x2 = pen_k2^4 <=> prod_2x2 < prod_diag^2
+    # Szasz (k=2) rotational penalty strictly tighter than Hadamard (k=1):
     pen_k1_sq = simplify(det_B3 / prod_diag)
     pen_k2_fourth = simplify(det_B3**2 / prod_2x2)
     assert bool(0 < pen_k1_sq < 1)
@@ -351,40 +421,58 @@ def verify_theorem_5_1() -> dict[str, str]:
 
 
 # ---------------------------------------------------------------------------
-# Verification 5: Theorem 6.1 (Ellipsoidal Section-Projection Duality, Isotropic Hierarchy & Cube Sections)
+# Verification 5: Theorem 6.1 & Proposition 6.2 (Section-Projection Duality, Isotropic Hierarchy & Cube Sections)
 # ---------------------------------------------------------------------------
 
 def verify_theorem_6_1() -> dict[str, str]:
     """
-    Verify Theorem 6.1 directly on explicit 3x3 ellipsoids, all-dimension isotropic constants,
-    and exact k-sparse cube diagonal sections:
-    (a) Exact ellipsoidal section-to-projection ratio 1/sqrt((u^T A u)(u^T A^{-1} u)) in [2*eta/(eta^2+1), 1]
-        verified on an explicit non-axis-aligned 3x3 ellipsoid with aspect ratio eta = 3, attaining
-        exact equality 3/5 at u* = (v_max + v_min)/sqrt(2) and 1 at principal axes;
-    (b) Exact four-body isotropic constant hierarchy L_{B_2^d}^2 < L_{B_1^d}^2 < L_{Q_d}^2 = 1/12 < L_{Delta_d}^2
-        verified for d = 3..12, exact equality L_{B_1^2}^2 = L_{Q_2}^2 = 1/12 at d = 2, and exact
-        step-ratio certificates for all d;
-    (c) Exact k-sparse cube diagonal sections S_k (k = 1..5) via Polya-Ball alternating sum formula
-        confirming S_1 = 1 < S_3 = 3*sqrt(3)/4 < S_4 = 4/3 < S_5 = 115*sqrt(5)/192 < sqrt(6/pi) < sqrt(2) = S_2.
+    Verify Theorem 6.1 and Proposition 6.2 directly on coupled 3x3 ellipsoids (including explicit
+    orthonormal bases Q of u^perp), all-dimension isotropic constants (d = 1..12), and exact
+    k-sparse cube diagonal sections S_k (both alternating sum and direct Fourier sinc integration):
+    (a) Exact Jacobi complementarity det(Q^T A Q) = (det A)(u^T A^{-1} u) and
+        det(Q^T A^{-1} Q) = (det A)^{-1}(u^T A u), yielding section-to-projection ratio
+        1/sqrt((u^T A u)(u^T A^{-1} u)) in [2*eta/(eta^2+1), 1] (eta = 3, floor 3/5);
+    (b) Exact four-body isotropic constant hierarchy for d = 1..12 (all equal 1/12 at d = 1;
+        L_{B_1^2}^2 = L_{Q_2}^2 = 1/12 at d = 2; strict four-body chain for d = 3..12);
+    (c) Classical Polya-Hensley-Ball cube diagonal sections S_1..S_5 verified by alternating sum
+        and (for k = 1, 2, 3) independent Fourier sinc integration.
     """
-    # (a) Explicit non-axis-aligned 3x3 ellipsoid with semi-axes r = (1, 1/2, 1/3) => A = U diag(1, 4, 9) U^T, eta = 3
+    # (a) Explicit non-axis-aligned 3x3 ellipsoid with semi-axes (1, 1/2, 1/3) => A = U diag(1, 4, 9) U^T, eta = 3
     U3 = Rational(1, 3) * Matrix([[2, -2, 1], [1, 2, 2], [2, 1, -2]])
     A3 = simplify(U3 * Matrix.diag(sp.Integer(1), sp.Integer(4), sp.Integer(9)) * U3.T)
     A3_inv = simplify(A3.inv())
+    det_A3 = simplify(A3.det())
+    assert det_A3 == sp.Integer(36)
     assert simplify(A3 * A3_inv - sp.eye(3)) == sp.zeros(3, 3)
 
-    # Optimal diagonal normal u* = (v_1 + v_3)/sqrt(2) attains 2*eta/(eta^2+1) = 6/10 = 3/5 identically!
     v1 = U3[:, 0]
+    v2 = U3[:, 1]
     v3 = U3[:, 2]
+
+    # Optimal bisector normal u* = (v_1 + v_3)/sqrt(2), explicit orthonormal basis Q* = [(v_1 - v_3)/sqrt(2), v_2] of (u*)^perp
     u_star = (v1 + v3) / sqrt(2)
-    assert simplify((u_star.T * u_star)[0, 0]) == sp.Integer(1)
-    prod_star = simplify((u_star.T * A3 * u_star)[0, 0] * (u_star.T * A3_inv * u_star)[0, 0])
-    ratio_star = simplify(1 / sqrt(prod_star))
+    Q_star = Matrix.hstack((v1 - v3) / sqrt(2), v2)
+    assert simplify(Q_star.T * Q_star - sp.eye(2)) == sp.zeros(2, 2)
+    assert simplify(Q_star.T * u_star) == sp.zeros(2, 1)
+    det_sec_star = simplify((Q_star.T * A3 * Q_star).det())
+    det_proj_star = simplify((Q_star.T * A3_inv * Q_star).det())
+    assert simplify(det_sec_star - det_A3 * (u_star.T * A3_inv * u_star)[0, 0]) == 0
+    assert simplify(det_proj_star - (u_star.T * A3 * u_star)[0, 0] / det_A3) == 0
+    # vol_2(E cap u^perp) / vol_2(pi_{u^perp}(E)) = 1 / sqrt(det(Q^T A Q) * det(Q^T A^{-1} Q))
+    ratio_star = simplify(1 / sqrt(det_sec_star * det_proj_star))
     assert ratio_star == Rational(3, 5)
 
-    # General unit normal u_gen = (1, 0, 0)^T strictly inside (3/5, 1)
+    # General normal u_gen = (1, 0, 0)^T with explicit orthonormal basis Q_gen = [e_2, e_3] of u_gen^perp
     u_gen = Matrix([1, 0, 0])
-    prod_gen = simplify((u_gen.T * A3 * u_gen)[0, 0] * (u_gen.T * A3_inv * u_gen)[0, 0])
+    Q_gen = Matrix([[0, 0], [1, 0], [0, 1]])
+    assert simplify(Q_gen.T * Q_gen - sp.eye(2)) == sp.zeros(2, 2)
+    assert simplify(Q_gen.T * u_gen) == sp.zeros(2, 1)
+    det_sec_gen = simplify((Q_gen.T * A3 * Q_gen).det())
+    det_proj_gen = simplify((Q_gen.T * A3_inv * Q_gen).det())
+    assert simplify(det_sec_gen - det_A3 * (u_gen.T * A3_inv * u_gen)[0, 0]) == 0
+    assert simplify(det_proj_gen - (u_gen.T * A3 * u_gen)[0, 0] / det_A3) == 0
+    prod_gen = simplify(det_sec_gen * det_proj_gen)
+    assert simplify(prod_gen - (u_gen.T * A3 * u_gen)[0, 0] * (u_gen.T * A3_inv * u_gen)[0, 0]) == 0
     assert simplify(prod_gen - Rational(25, 9)) < 0
     assert prod_gen > sp.Integer(1)
 
@@ -393,19 +481,28 @@ def verify_theorem_6_1() -> dict[str, str]:
     assert prod_ax == sp.Integer(1)
 
     # (b) Exact four-body isotropic constant hierarchy across d = 1..12
-    # d = 1: all four equal 1/12
-    # d = 2: L_ball^2 = 1/(4*pi) < L_cross^2 = 1/12 = L_cube^2 < L_simp^2 = 1/(6*sqrt(3))
-    assert simplify(factorial(2) ** Rational(2, 2) / (2 * 3 * 4) - Rational(1, 12)) == 0
-    for d in range(3, 13):
+    def iso_quadruple(d: int) -> tuple[sp.Expr, sp.Expr, sp.Expr, sp.Expr]:
         L_ball_sq = gamma(1 + Rational(d, 2)) ** Rational(2, d) / (pi * (d + 2))
         L_cross_sq = factorial(d) ** Rational(2, d) / (2 * (d + 1) * (d + 2))
         L_cube_sq = Rational(1, 12)
         L_simp_sq = factorial(d) ** Rational(2, d) / ((d + 1) ** Rational(d + 1, d) * (d + 2))
-        assert bool(L_ball_sq < L_cross_sq)
-        assert bool(L_cross_sq < L_cube_sq)
-        assert bool(L_cube_sq < L_simp_sq)
+        return (simplify(L_ball_sq), simplify(L_cross_sq), L_cube_sq, simplify(L_simp_sq))
 
-    # (c) Exact k-sparse cube diagonal sections S_k via Polya-Ball formula
+    # d = 1: all four coincide at 1/12
+    b1, c1, q1, s1 = iso_quadruple(1)
+    assert b1 == c1 == q1 == s1 == Rational(1, 12)
+    # d = 2: 1/(4*pi) < 1/12 = 1/12 < 1/(6*sqrt(3))
+    b2, c2, q2, s2 = iso_quadruple(2)
+    assert simplify(b2 - 1 / (4 * pi)) == 0
+    assert c2 == q2 == Rational(1, 12)
+    assert simplify(s2 - 1 / (6 * sqrt(3))) == 0
+    assert bool(b2 < c2) and bool(q2 < s2)
+    # d = 3..12: strict four-body chain
+    for d in range(3, 13):
+        Lb, Lc, Lq, Ls = iso_quadruple(d)
+        assert bool(Lb < Lc < Lq < Ls)
+
+    # (c) Classical Polya-Hensley-Ball cube diagonal sections S_k (k = 1..5)
     def cube_diag_section(k: int) -> sp.Expr:
         s = sum(
             ((-1) ** j) * binomial(k, j) * (k - 2 * j) ** (k - 1)
@@ -424,6 +521,12 @@ def verify_theorem_6_1() -> dict[str, str]:
     assert S4 == Rational(4, 3)
     assert S5 == Rational(115, 192) * sqrt(5)
     assert bool(S1 < S3 < S4 < S5 < sqrt(6 / pi) < S2)
+
+    # Independent Fourier sinc integral verification for k = 1, 2, 3: (2*sqrt(k)/pi) * int_0^oo (sin x / x)^k dx
+    x_sym = sp.Symbol("x", real=True, positive=True)
+    for k, Sk in ((1, S1), (2, S2), (3, S3)):
+        sinc_val = simplify(2 * sqrt(k) / pi * integrate((sin(x_sym) / x_sym) ** k, (x_sym, 0, oo)))
+        assert simplify(sinc_val - Sk) == 0
 
     return {
         "ellipsoid_eta3_floor": str(ratio_star),
@@ -448,5 +551,3 @@ def run_all() -> dict[str, dict[str, str]]:
 if __name__ == "__main__":
     results = run_all()
     print("ZERO_FLOAT_AST_CLEAN")
-    for k, v in results.items():
-        print(f"  {k}: {v}")
